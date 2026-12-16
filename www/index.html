@@ -235,17 +235,22 @@
               <div>
                 <div class="flex items-center justify-between mb-1.5">
                   <label for="marginRange" class="text-xs font-semibold text-slate-700">Page Margin</label>
-                  <span id="marginValueLabel" class="text-xs font-semibold text-indigo-600">12 mm</span>
+                  <span id="marginValueLabel" class="text-xs font-semibold text-indigo-600">6 mm</span>
                 </div>
-                <input id="marginRange" type="range" min="0" max="30" step="1" value="12" class="w-full accent-indigo-600 cursor-pointer mt-2" />
+                <input id="marginRange" type="range" min="0" max="30" step="1" value="6" class="w-full accent-indigo-600 cursor-pointer mt-2" />
               </div>
             </div>
 
-            <!-- Output Filename & Render Quality -->
+            <!-- Smart Layout Scaling -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label for="fileNameInput" class="block text-xs font-semibold text-slate-700 mb-1">PDF File Name</label>
-                <input id="fileNameInput" type="text" placeholder="document" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+                <label for="viewportWidthSelect" class="block text-xs font-semibold text-slate-700 mb-1">Layout Fit / Scale</label>
+                <select id="viewportWidthSelect" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                  <option value="860" selected>Smart Auto-Fit (860px — Clean)</option>
+                  <option value="1024">Wide Desktop (1024px)</option>
+                  <option value="720">Compact (720px)</option>
+                  <option value="0">Native Paper Width (No Scale)</option>
+                </select>
               </div>
               <div>
                 <label for="qualitySelect" class="block text-xs font-semibold text-slate-700 mb-1">Render Quality</label>
@@ -257,10 +262,16 @@
               </div>
             </div>
 
+            <!-- Output Filename -->
+            <div>
+              <label for="fileNameInput" class="block text-xs font-semibold text-slate-700 mb-1">PDF File Name</label>
+              <input id="fileNameInput" type="text" placeholder="Auto from HTML title or filename" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+            </div>
+
             <!-- Toggles -->
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
               <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                <input id="showPageNumsCheck" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <input id="showPageNumsCheck" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                 <span>Show Page Numbers</span>
               </label>
               <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
@@ -291,8 +302,10 @@
         </div>
 
         <div class="bg-slate-200/70 rounded-2xl border border-slate-300/80 p-3 sm:p-6 min-h-[500px] flex flex-col items-center justify-start overflow-x-hidden">
-          <div id="paperSheet" class="paper-sheet w-full max-w-[580px] rounded-sm overflow-hidden flex flex-col">
-            <iframe id="previewFrame" title="Live HTML Preview" class="w-full h-full border-0 bg-white flex-1"></iframe>
+          <div id="paperSheet" class="paper-sheet w-full max-w-[600px] rounded-sm overflow-hidden relative bg-white">
+            <div id="previewViewportBox" class="w-full h-full relative overflow-y-auto overflow-x-hidden bg-white">
+              <iframe id="previewFrame" title="Live HTML Preview" class="border-0 bg-white block origin-top-left"></iframe>
+            </div>
           </div>
           <p class="text-[11px] text-slate-500 mt-3 text-center">
             Exact paper aspect ratio · Multi-page slicing is handled automatically on PDF export.
@@ -347,7 +360,7 @@
   <div id="toastContainer" class="fixed bottom-20 lg:bottom-5 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
-    const APP_VERSION = '2.0.0';
+    const APP_VERSION = '2.1.0';
     const GITHUB_REPO = 'mpsjayathilaka/xml-to-pdf-studio';
 
     const PAPER_SIZES = {
@@ -534,9 +547,10 @@
       customWidth: 180,
       customHeight: 250,
       orientation: 'portrait',
-      margin: 12,
+      margin: 6,
+      viewportWidth: 860,
       quality: 2,
-      showPageNums: true,
+      showPageNums: false,
       fitOnePage: false,
       activeMobileTab: 'html',
       isExporting: false
@@ -564,6 +578,8 @@
       marginRange: document.getElementById('marginRange'),
       marginValueLabel: document.getElementById('marginValueLabel'),
       fileNameInput: document.getElementById('fileNameInput'),
+      viewportWidthSelect: document.getElementById('viewportWidthSelect'),
+      previewViewportBox: document.getElementById('previewViewportBox'),
       qualitySelect: document.getElementById('qualitySelect'),
       showPageNumsCheck: document.getElementById('showPageNumsCheck'),
       fitOnePageCheck: document.getElementById('fitOnePageCheck'),
@@ -690,17 +706,44 @@
       previewTimer = setTimeout(renderPreview, 120);
     }
 
+    function applyPreviewScale() {
+      const dims = getActiveDimensions();
+      const boxW = dom.previewViewportBox.clientWidth || 540;
+      const boxH = dom.previewViewportBox.clientHeight || 760;
+      const contentWmm = Math.max(20, dims.w - state.margin * 2);
+      const nativePx = Math.round(contentWmm * 3.7795275591);
+      const targetW = state.viewportWidth > 0 ? state.viewportWidth : nativePx;
+      const scale = boxW / targetW;
+
+      dom.previewFrame.style.width = `${targetW}px`;
+      dom.previewFrame.style.transform = `scale(${scale})`;
+      dom.previewFrame.style.transformOrigin = 'top left';
+
+      // Auto-adjust iframe height to match full document height
+      let docH = Math.round(boxH / scale);
+      try {
+        const doc = dom.previewFrame.contentDocument;
+        if (doc && doc.body) {
+          const measured = Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight);
+          if (measured > 100) docH = Math.max(docH, measured + 24);
+        }
+      } catch (e) {}
+      dom.previewFrame.style.height = `${docH}px`;
+    }
+
     function renderPreview() {
       const dims = getActiveDimensions();
       dom.paperSheet.style.aspectRatio = `${dims.w} / ${dims.h}`;
-      dom.paperSheet.style.maxWidth = state.orientation === 'landscape' ? '680px' : '540px';
+      dom.paperSheet.style.maxWidth = state.orientation === 'landscape' ? '680px' : '580px';
       const padPct = Math.max(0, Math.min(14, (state.margin / dims.w) * 100));
       dom.paperSheet.style.padding = `${padPct.toFixed(1)}%`;
 
       const html = state.htmlText.trim();
       const docContent = html || `<!DOCTYPE html><html><body style="font-family:Inter,sans-serif;display:flex;align-items:center;justify-content:center;height:90vh;color:#94a3b8;text-align:center;"><div><p style="font-weight:600;color:#475569;margin:0;">Empty HTML</p><p style="font-size:12px;margin-top:4px;">Paste HTML or open an .html file to preview.</p></div></body></html>`;
 
+      dom.previewFrame.onload = () => applyPreviewScale();
       dom.previewFrame.srcdoc = docContent;
+      requestAnimationFrame(() => applyPreviewScale());
     }
 
     // --- Real Multi-Page HTML to PDF Export (html2canvas + jsPDF) ---
@@ -728,9 +771,10 @@
         const contentWmm = Math.max(20, dims.w - margin * 2);
         const contentHmm = Math.max(20, dims.h - margin * 2 - footerH);
 
-        // Convert mm to CSS px at 96 DPI (1mm = 3.7795275591 px)
+        // Use Smart Auto-Fit virtual width (e.g. 860px) so layouts never get squeezed on B5/A5
         const MM_TO_PX = 3.7795275591;
-        const renderWidthPx = Math.round(contentWmm * MM_TO_PX);
+        const nativeWidthPx = Math.round(contentWmm * MM_TO_PX);
+        const renderWidthPx = state.viewportWidth > 0 ? state.viewportWidth : nativeWidthPx;
 
         // Create hidden offscreen iframe sized to exact paper content width
         renderFrame = document.createElement('iframe');
@@ -971,16 +1015,19 @@
     dom.orientLandscape.addEventListener('click', () => { state.orientation = 'landscape'; syncControlsUI(); renderPreview(); });
     dom.marginRange.addEventListener('input', () => { state.margin = Number(dom.marginRange.value); syncControlsUI(); renderPreview(); });
     dom.fileNameInput.addEventListener('input', () => { state.customOutName = dom.fileNameInput.value; });
+    dom.viewportWidthSelect.addEventListener('change', () => { state.viewportWidth = Number(dom.viewportWidthSelect.value) || 0; renderPreview(); });
     dom.qualitySelect.addEventListener('change', () => { state.quality = Number(dom.qualitySelect.value) || 2; });
+    window.addEventListener('resize', () => applyPreviewScale());
     dom.showPageNumsCheck.addEventListener('change', () => { state.showPageNums = dom.showPageNumsCheck.checked; });
     dom.fitOnePageCheck.addEventListener('change', () => { state.fitOnePage = dom.fitOnePageCheck.checked; });
 
     dom.resetSettingsBtn.addEventListener('click', () => {
       state.pageSize = 'a4'; state.customWidth = 180; state.customHeight = 250; state.orientation = 'portrait';
-      state.margin = 12; state.customOutName = ''; state.quality = 2; state.showPageNums = true; state.fitOnePage = false;
-      dom.customWidth.value = 180; dom.customHeight.value = 250; dom.marginRange.value = 12;
+      state.margin = 6; state.viewportWidth = 860; state.customOutName = ''; state.quality = 2; state.showPageNums = false; state.fitOnePage = false;
+      dom.customWidth.value = 180; dom.customHeight.value = 250; dom.marginRange.value = 6;
+      dom.viewportWidthSelect.value = '860';
       dom.fileNameInput.value = ''; dom.qualitySelect.value = '2';
-      dom.showPageNumsCheck.checked = true; dom.fitOnePageCheck.checked = false;
+      dom.showPageNumsCheck.checked = false; dom.fitOnePageCheck.checked = false;
       syncControlsUI(); renderPreview(); showToast('Reset to A4 defaults', 'info');
     });
 
