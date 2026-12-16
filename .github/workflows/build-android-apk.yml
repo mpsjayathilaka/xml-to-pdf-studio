@@ -48,23 +48,23 @@ jobs:
 
       - name: Rename APK for easy installation
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk XML-to-PDF-Studio.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk HTML-to-PDF-Studio.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: XML-to-PDF-Studio-APK
-          path: XML-to-PDF-Studio.apk
+          name: HTML-to-PDF-Studio-APK
+          path: HTML-to-PDF-Studio.apk
 
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: XML to PDF Studio v1.0.${{ github.run_number }}
+          tag_name: v2.0.${{ github.run_number }}
+          name: HTML to PDF Studio v2.0.${{ github.run_number }}
           body: |
-            Automatic Android APK build for **XML to PDF Studio**.
-            - Download `XML-to-PDF-Studio.apk` below and open it on your Android phone to install or update.
-          files: XML-to-PDF-Studio.apk
+            Automatic Android APK build for **HTML to PDF Studio**.
+            - Download `HTML-to-PDF-Studio.apk` below and open it on your Android phone to install or update.
+          files: HTML-to-PDF-Studio.apk
 
   deploy-web:
     name: Deploy Web App to GitHub Pages
