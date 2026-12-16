@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>XML to PDF Studio — Mobile & Web App</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-512.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    .paper-sheet {
+      background: #ffffff;
+      box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e2e8f0;
+      transition: aspect-ratio 0.25s ease, max-width 0.25s ease;
+    }
+
+    .dropzone-active {
+      border-color: #4f46e5 !important;
+      background-color: #eef2ff !important;
+    }
+
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: slideUpFade 0.22s ease-out forwards;
+    }
+
+    .header-safe {
+      padding-top: var(--safe-top);
+    }
+
+    .bottom-nav-safe {
+      padding-bottom: max(0.5rem, var(--safe-bottom));
+    }
+
+    /* Mobile tab switching (only applies below lg breakpoint) */
+    @media (max-width: 1023px) {
+      .mobile-tab-panel {
+        display: none;
+      }
+      .mobile-tab-panel.mobile-active {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-20 lg:pb-0">
+
+  <!-- Top App Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 header-safe">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="file-code-2" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-lg font-bold text-slate-900 truncate leading-tight">XML to PDF Studio</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 truncate">A4, B5, Letter &amp; Custom PDF Converter</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <span id="headerSizeBadge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+          A4 · 210 × 297 mm · Portrait
+        </span>
+        <button id="checkUpdateBtn" type="button" title="Check GitHub Updates" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        </button>
+        <button id="downloadPdfBtnTop" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Export PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Left Column (Desktop) / Split into XML & Settings Tabs (Mobile) -->
+      <div class="lg:col-span-5 flex flex-col gap-4">
+
+        <!-- TAB 1: XML INPUT -->
+        <section id="panelXml" class="mobile-tab-panel mobile-active flex flex-col gap-4">
+          <!-- Upload Dropzone Card -->
+          <div id="dropzone" class="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-4 transition cursor-pointer hover:border-indigo-400 hover:bg-slate-50/70">
+            <input id="fileInput" type="file" accept=".xml,text/xml,application/xml" class="hidden" />
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-slate-800">Open XML file</p>
+                <p id="fileStatusText" class="text-xs text-slate-500 truncate mt-0.5">Tap to choose .xml file · Offline ready</p>
+              </div>
+              <button id="browseFileBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition shrink-0">
+                Browse
+              </button>
+            </div>
+          </div>
+
+          <!-- XML Editor Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-3.5 py-2.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">XML</span>
+                <span id="validationBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  Valid
+                </span>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <select id="sampleSelect" aria-label="Load Sample XML" class="text-xs bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="invoice">Sample: Invoice</option>
+                  <option value="catalog">Sample: Books</option>
+                  <option value="employees">Sample: Team</option>
+                </select>
+                <button id="formatXmlBtn" type="button" title="Beautify XML" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 transition">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="copyXmlBtn" type="button" title="Copy XML" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 transition">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="clearXmlBtn" type="button" title="Clear XML" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-600 transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <div id="xmlErrorBanner" class="hidden px-4 py-2.5 bg-rose-50 border-b border-rose-200 text-rose-700 text-xs flex items-start gap-2">
+              <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+              <span id="xmlErrorText" class="break-words">Invalid XML syntax.</span>
+            </div>
+
+            <textarea id="xmlEditor" spellcheck="false" rows="14" placeholder="Paste your XML here..." class="w-full p-3.5 font-mono-code text-xs leading-relaxed text-slate-800 bg-white focus:outline-none resize-y min-h-[260px]"></textarea>
+
+            <div class="px-3.5 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+              <span id="xmlStats">0 nodes · 0 lines</span>
+              <span id="xmlSizeStats">0 KB</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: PDF PAGE SETTINGS -->
+        <section id="panelSettings" class="mobile-tab-panel flex flex-col">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-600"></i>
+                PDF Page &amp; Layout Settings
+              </h2>
+              <button id="resetSettingsBtn" type="button" class="text-xs font-medium text-slate-500 hover:text-indigo-600 transition">Reset</button>
+            </div>
+
+            <!-- Paper Size Selector -->
+            <div class="space-y-2">
+              <label for="pageSizeSelect" class="block text-xs font-semibold text-slate-700">Paper Size</label>
+              <select id="pageSizeSelect" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                <optgroup label="ISO A Series">
+                  <option value="a3">A3 (297 × 420 mm)</option>
+                  <option value="a4" selected>A4 (210 × 297 mm) — Standard</option>
+                  <option value="a5">A5 (148 × 210 mm)</option>
+                  <option value="a6">A6 (105 × 148 mm)</option>
+                </optgroup>
+                <optgroup label="ISO B Series">
+                  <option value="b4">B4 (250 × 353 mm)</option>
+                  <option value="b5">B5 (176 × 250 mm)</option>
+                  <option value="b6">B6 (125 × 176 mm)</option>
+                </optgroup>
+                <optgroup label="North American">
+                  <option value="letter">US Letter (215.9 × 279.4 mm)</option>
+                  <option value="legal">US Legal (215.9 × 355.6 mm)</option>
+                  <option value="tabloid">Tabloid (279.4 × 431.8 mm)</option>
+                  <option value="executive">Executive (184.1 × 266.7 mm)</option>
+                </optgroup>
+                <optgroup label="Custom">
+                  <option value="custom">Custom Dimensions (mm)</option>
+                </optgroup>
+              </select>
+
+              <div class="flex flex-wrap gap-1.5 pt-1" id="quickSizePills">
+                <button type="button" data-size="a4" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">A4</button>
+                <button type="button" data-size="b5" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">B5</button>
+                <button type="button" data-size="a5" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">A5</button>
+                <button type="button" data-size="a3" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">A3</button>
+                <button type="button" data-size="letter" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Letter</button>
+                <button type="button" data-size="legal" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Legal</button>
+                <button type="button" data-size="custom" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Custom</button>
+              </div>
+
+              <div id="customSizeRow" class="hidden grid grid-cols-2 gap-3 pt-2">
+                <div>
+                  <label for="customWidth" class="block text-[11px] font-medium text-slate-600 mb-1">Width (mm)</label>
+                  <input id="customWidth" type="number" min="50" max="1200" step="1" value="180" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label for="customHeight" class="block text-[11px] font-medium text-slate-600 mb-1">Height (mm)</label>
+                  <input id="customHeight" type="number" min="50" max="1200" step="1" value="250" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Orientation & Margin -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Orientation</label>
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                  <button id="orientPortrait" type="button" class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition">
+                    <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i>
+                    Portrait
+                  </button>
+                  <button id="orientLandscape" type="button" class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition">
+                    <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i>
+                    Landscape
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="marginRange" class="text-xs font-semibold text-slate-700">Margins</label>
+                  <span id="marginValueLabel" class="text-xs font-semibold text-indigo-600">15 mm</span>
+                </div>
+                <input id="marginRange" type="range" min="8" max="32" step="1" value="15" class="w-full accent-indigo-600 cursor-pointer mt-2" />
+              </div>
+            </div>
+
+            <!-- Output Style -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">PDF Output Style</label>
+              <div class="grid grid-cols-3 gap-1.5" id="renderModeGroup">
+                <button type="button" data-mode="smart" class="mode-btn flex flex-col items-center gap-1 p-2.5 rounded-xl border text-xs font-semibold transition">
+                  <i data-lucide="layout-template" class="w-4 h-4"></i>
+                  <span>Smart Report</span>
+                </button>
+                <button type="button" data-mode="tree" class="mode-btn flex flex-col items-center gap-1 p-2.5 rounded-xl border text-xs font-semibold transition">
+                  <i data-lucide="git-fork" class="w-4 h-4"></i>
+                  <span>Tree View</span>
+                </button>
+                <button type="button" data-mode="raw" class="mode-btn flex flex-col items-center gap-1 p-2.5 rounded-xl border text-xs font-semibold transition">
+                  <i data-lucide="code-2" class="w-4 h-4"></i>
+                  <span>Raw XML</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Title & Font -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="docTitleInput" class="block text-xs font-semibold text-slate-700 mb-1">Document Title</label>
+                <input id="docTitleInput" type="text" placeholder="Auto from XML root" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+              </div>
+              <div>
+                <label for="fontSizeSelect" class="block text-xs font-semibold text-slate-700 mb-1">Font Size</label>
+                <select id="fontSizeSelect" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                  <option value="small">Compact (8.5 pt)</option>
+                  <option value="medium" selected>Normal (10 pt)</option>
+                  <option value="large">Large (11.5 pt)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Theme & Toggles -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-700">Theme:</span>
+                <div class="flex items-center gap-2" id="themeSwatches">
+                  <button type="button" data-theme="indigo" aria-label="Indigo theme" class="theme-swatch w-6 h-6 rounded-full bg-indigo-600 ring-2 ring-offset-2 ring-indigo-600 transition"></button>
+                  <button type="button" data-theme="slate" aria-label="Slate theme" class="theme-swatch w-6 h-6 rounded-full bg-slate-800 transition"></button>
+                  <button type="button" data-theme="emerald" aria-label="Emerald theme" class="theme-swatch w-6 h-6 rounded-full bg-emerald-600 transition"></button>
+                  <button type="button" data-theme="rose" aria-label="Rose theme" class="theme-swatch w-6 h-6 rounded-full bg-rose-600 transition"></button>
+                  <button type="button" data-theme="amber" aria-label="Amber theme" class="theme-swatch w-6 h-6 rounded-full bg-amber-600 transition"></button>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-4">
+                <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer select-none">
+                  <input id="showAttributesCheck" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                  <span>Attributes</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer select-none">
+                  <input id="showPageNumsCheck" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                  <span>Page #</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- TAB 3 (Mobile) / Right Column (Desktop): LIVE PAPER PREVIEW -->
+      <section id="panelPreview" class="mobile-tab-panel lg:col-span-7 flex flex-col gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+          <div class="flex items-center gap-2">
+            <i data-lucide="eye" class="w-4 h-4 text-indigo-600"></i>
+            <span class="text-sm font-bold text-slate-800">Live PDF Preview</span>
+            <span id="previewMetaPill" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+              A4 (210 × 297 mm)
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span id="previewModeBadge" class="text-xs text-slate-500 font-medium">Smart Report</span>
+            <button id="downloadPdfBtnMain" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+              <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+              <span>Save / Share PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-200/70 rounded-2xl border border-slate-300/80 p-3 sm:p-6 min-h-[480px] flex flex-col items-center justify-start overflow-x-hidden">
+          <div id="paperSheet" class="paper-sheet w-full max-w-[640px] rounded-sm flex flex-col overflow-hidden"></div>
+          <p class="text-[11px] text-slate-500 mt-3 text-center">
+            Exact paper aspect ratio · Multi-page pagination is applied automatically on PDF export.
+          </p>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-40 bottom-nav-safe shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+    <div class="grid grid-cols-3 h-14 max-w-md mx-auto">
+      <button type="button" data-tab="xml" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-indigo-600 font-semibold text-[11px]">
+        <i data-lucide="file-code-2" class="w-5 h-5"></i>
+        <span>XML Input</span>
+      </button>
+      <button type="button" data-tab="settings" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[11px]">
+        <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+        <span>Page Size</span>
+      </button>
+      <button type="button" data-tab="preview" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[11px]">
+        <i data-lucide="eye" class="w-5 h-5"></i>
+        <span>Preview</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Update Modal -->
+  <div id="updateModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="github" class="w-5 h-5 text-indigo-600"></i>
+          App Updates
+        </h3>
+        <button id="closeUpdateModal" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="updateModalBody" class="text-xs text-slate-600 leading-relaxed space-y-2">
+        Checking GitHub Releases...
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="dismissUpdateBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Close</button>
+        <a id="downloadUpdateLink" href="https://github.com/mpsjayathilaka/xml-to-pdf-studio/releases/latest" target="_blank" rel="noopener noreferrer" class="hidden px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Download Latest APK</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-20 lg:bottom-5 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const APP_VERSION = '1.0.0';
+    const GITHUB_REPO = 'mpsjayathilaka/xml-to-pdf-studio';
+
+    const PAPER_SIZES = {
+      a3:        { label: 'A3',        w: 297,   h: 420 },
+      a4:        { label: 'A4',        w: 210,   h: 297 },
+      a5:        { label: 'A5',        w: 148,   h: 210 },
+      a6:        { label: 'A6',        w: 105,   h: 148 },
+      b4:        { label: 'B4',        w: 250,   h: 353 },
+      b5:        { label: 'B5',        w: 176,   h: 250 },
+      b6:        { label: 'B6',        w: 125,   h: 176 },
+      letter:    { label: 'US Letter', w: 215.9, h: 279.4 },
+      legal:     { label: 'US Legal',  w: 215.9, h: 355.6 },
+      tabloid:   { label: 'Tabloid',   w: 279.4, h: 431.8 },
+      executive: { label: 'Executive', w: 184.1, h: 266.7 }
+    };
+
+    const THEMES = {
+      indigo:  { name: 'Indigo',  hex: '#4f46e5', rgb: [79, 70, 229],  lightBg: '#eef2ff' },
+      slate:   { name: 'Slate',   hex: '#1e293b', rgb: [30, 41, 59],   lightBg: '#f1f5f9' },
+      emerald: { name: 'Emerald', hex: '#059669', rgb: [5, 150, 105],  lightBg: '#ecfdf5' },
+      rose:    { name: 'Rose',    hex: '#e11d48', rgb: [225, 29, 72],  lightBg: '#fff1f2' },
+      amber:   { name: 'Amber',   hex: '#d97706', rgb: [217, 119, 6],  lightBg: '#fffbeb' }
+    };
+
+    const SAMPLES = {
+      invoice: `<?xml version="1.0" encoding="UTF-8"?>
+<invoice id="INV-2026-0842" currency="LKR">
+  <metadata>
+    <issueDate>2026-12-16</issueDate>
+    <dueDate>2026-12-30</dueDate>
+    <status>Pending Payment</status>
+    <reference>PO-9941</reference>
+  </metadata>
+  <seller>
+    <company>Ceylon Digital Studio</company>
+    <address>42 Galle Road, Moratuwa, Sri Lanka</address>
+    <email>billing@ceylondigital.lk</email>
+    <phone>+94 11 264 8810</phone>
+  </seller>
+  <client>
+    <name>Lanka Horizon Media</name>
+    <contact>Nimal Perera</contact>
+    <address>18 Union Place, Colombo 02</address>
+  </client>
+  <items>
+    <item sku="VID-01">
+      <description>4K Commercial Video Editing &amp; Color Grading</description>
+      <quantity>2</quantity>
+      <unitPrice>45000.00</unitPrice>
+      <total>90000.00</total>
+    </item>
+    <item sku="MOT-04">
+      <description>Custom Motion Graphics &amp; Lower Thirds Pack</description>
+      <quantity>1</quantity>
+      <unitPrice>28500.00</unitPrice>
+      <total>28500.00</total>
+    </item>
+    <item sku="AUD-02">
+      <description>Broadcast Audio Mastering &amp; Noise Cleanup</description>
+      <quantity>3</quantity>
+      <unitPrice>8500.00</unitPrice>
+      <total>25500.00</total>
+    </item>
+  </items>
+  <summary>
+    <subtotal>144000.00</subtotal>
+    <discount>4000.00</discount>
+    <grandTotal>140000.00</grandTotal>
+  </summary>
+</invoice>`,
+      catalog: `<?xml version="1.0" encoding="UTF-8"?>
+<catalog store="Colombo Central Books" updated="2026-12-16">
+  <books>
+    <book id="BK-101" category="Design">
+      <title>Grid Systems in Graphic Design</title>
+      <author>Josef Muller-Brockmann</author>
+      <year>2021</year>
+      <format>Hardcover</format>
+      <price>6400</price>
+    </book>
+    <book id="BK-102" category="Filmmaking">
+      <title>In the Blink of an Eye</title>
+      <author>Walter Murch</author>
+      <year>2020</year>
+      <format>Paperback</format>
+      <price>3200</price>
+    </book>
+    <book id="BK-103" category="Technology">
+      <title>Designing Data-Intensive Applications</title>
+      <author>Martin Kleppmann</author>
+      <year>2023</year>
+      <format>Paperback</format>
+      <price>8900</price>
+    </book>
+  </books>
+</catalog>`,
+      employees: `<?xml version="1.0" encoding="UTF-8"?>
+<organization name="Nova Creative Labs" department="Post-Production">
+  <office>
+    <city>Colombo</city>
+    <country>Sri Lanka</country>
+    <headcount>3</headcount>
+  </office>
+  <members>
+    <member id="EMP-01" status="Active">
+      <fullName>Kasun Bandara</fullName>
+      <role>Lead Video Editor</role>
+      <email>kasun@novalabs.lk</email>
+    </member>
+    <member id="EMP-02" status="Active">
+      <fullName>Dilini Fernando</fullName>
+      <role>Colorist &amp; Finishing Artist</role>
+      <email>dilini@novalabs.lk</email>
+    </member>
+    <member id="EMP-03" status="Remote">
+      <fullName>Ruwan Silva</fullName>
+      <role>Sound Designer</role>
+      <email>ruwan@novalabs.lk</email>
+    </member>
+  </members>
+</organization>`
+    };
+
+    const state = {
+      xmlText: SAMPLES.invoice,
+      fileName: 'invoice-sample.xml',
+      parsedDoc: null,
+      parseError: null,
+      pageSize: 'a4',
+      customWidth: 180,
+      customHeight: 250,
+      orientation: 'portrait',
+      margin: 15,
+      renderMode: 'smart',
+      docTitle: '',
+      fontSize: 'medium',
+      theme: 'indigo',
+      showAttributes: true,
+      showPageNums: true,
+      activeMobileTab: 'xml'
+    };
+
+    const dom = {
+      dropzone: document.getElementById('dropzone'),
+      fileInput: document.getElementById('fileInput'),
+      browseFileBtn: document.getElementById('browseFileBtn'),
+      fileStatusText: document.getElementById('fileStatusText'),
+      xmlEditor: document.getElementById('xmlEditor'),
+      validationBadge: document.getElementById('validationBadge'),
+      xmlErrorBanner: document.getElementById('xmlErrorBanner'),
+      xmlErrorText: document.getElementById('xmlErrorText'),
+      xmlStats: document.getElementById('xmlStats'),
+      xmlSizeStats: document.getElementById('xmlSizeStats'),
+      sampleSelect: document.getElementById('sampleSelect'),
+      formatXmlBtn: document.getElementById('formatXmlBtn'),
+      copyXmlBtn: document.getElementById('copyXmlBtn'),
+      clearXmlBtn: document.getElementById('clearXmlBtn'),
+      pageSizeSelect: document.getElementById('pageSizeSelect'),
+      quickSizePills: document.querySelectorAll('.size-pill'),
+      customSizeRow: document.getElementById('customSizeRow'),
+      customWidth: document.getElementById('customWidth'),
+      customHeight: document.getElementById('customHeight'),
+      orientPortrait: document.getElementById('orientPortrait'),
+      orientLandscape: document.getElementById('orientLandscape'),
+      marginRange: document.getElementById('marginRange'),
+      marginValueLabel: document.getElementById('marginValueLabel'),
+      modeBtns: document.querySelectorAll('.mode-btn'),
+      docTitleInput: document.getElementById('docTitleInput'),
+      fontSizeSelect: document.getElementById('fontSizeSelect'),
+      themeSwatches: document.querySelectorAll('.theme-swatch'),
+      showAttributesCheck: document.getElementById('showAttributesCheck'),
+      showPageNumsCheck: document.getElementById('showPageNumsCheck'),
+      resetSettingsBtn: document.getElementById('resetSettingsBtn'),
+      headerSizeBadge: document.getElementById('headerSizeBadge'),
+      previewMetaPill: document.getElementById('previewMetaPill'),
+      previewModeBadge: document.getElementById('previewModeBadge'),
+      paperSheet: document.getElementById('paperSheet'),
+      downloadPdfBtnTop: document.getElementById('downloadPdfBtnTop'),
+      downloadPdfBtnMain: document.getElementById('downloadPdfBtnMain'),
+      toastContainer: document.getElementById('toastContainer'),
+      mobileNavBtns: document.querySelectorAll('.mobile-nav-btn'),
+      panelXml: document.getElementById('panelXml'),
+      panelSettings: document.getElementById('panelSettings'),
+      panelPreview: document.getElementById('panelPreview'),
+      checkUpdateBtn: document.getElementById('checkUpdateBtn'),
+      updateModal: document.getElementById('updateModal'),
+      updateModalBody: document.getElementById('updateModalBody'),
+      closeUpdateModal: document.getElementById('closeUpdateModal'),
+      dismissUpdateBtn: document.getElementById('dismissUpdateBtn'),
+      downloadUpdateLink: document.getElementById('downloadUpdateLink')
+    };
+
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+        ? 'bg-slate-800 text-white'
+        : 'bg-emerald-600 text-white';
+      toast.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 ${colors}`;
+      toast.textContent = message;
+      dom.toastContainer.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2800);
+    }
+
+    function switchMobileTab(tab) {
+      state.activeMobileTab = tab;
+      dom.panelXml.classList.toggle('mobile-active', tab === 'xml');
+      dom.panelSettings.classList.toggle('mobile-active', tab === 'settings');
+      dom.panelPreview.classList.toggle('mobile-active', tab === 'preview');
+
+      dom.mobileNavBtns.forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-indigo-600 font-semibold text-[11px]'
+          : 'mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[11px]';
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function humanizeTag(tag) {
+      return String(tag)
+        .replace(/[_-]+/g, ' ')
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function getActiveDimensions() {
+      let baseW, baseH, label;
+      if (state.pageSize === 'custom') {
+        baseW = Math.max(50, Math.min(1200, Number(state.customWidth) || 180));
+        baseH = Math.max(50, Math.min(1200, Number(state.customHeight) || 250));
+        label = 'Custom';
+      } else {
+        const spec = PAPER_SIZES[state.pageSize] || PAPER_SIZES.a4;
+        baseW = spec.w;
+        baseH = spec.h;
+        label = spec.label;
+      }
+      if (state.orientation === 'landscape') {
+        return { w: Math.max(baseW, baseH), h: Math.min(baseW, baseH), label };
+      }
+      return { w: Math.min(baseW, baseH), h: Math.max(baseW, baseH), label };
+    }
+
+    function getElementChildren(el) {
+      return Array.from(el.childNodes).filter(n => n.nodeType === 1);
+    }
+
+    function getDirectText(el) {
+      return Array.from(el.childNodes)
+        .filter(n => n.nodeType === 3 || n.nodeType === 4)
+        .map(n => n.nodeValue)
+        .join('')
+        .trim();
+    }
+
+    function getAttributesArray(el) {
+      if (!el.attributes || el.attributes.length === 0) return [];
+      return Array.from(el.attributes).map(a => ({ name: a.name, value: a.value }));
+    }
+
+    function isRepeatingTableContainer(el) {
+      const children = getElementChildren(el);
+      if (children.length < 2) return false;
+      const firstTag = children[0].tagName;
+      if (!children.every(c => c.tagName === firstTag)) return false;
+      return children.some(c => getElementChildren(c).length > 0 || (state.showAttributes && c.attributes.length > 0));
+    }
+
+    function extractTableData(containerEl) {
+      const rows = getElementChildren(containerEl);
+      const colOrder = [];
+      const colSet = new Set();
+
+      rows.forEach(row => {
+        if (state.showAttributes) {
+          getAttributesArray(row).forEach(attr => {
+            const key = '@' + attr.name;
+            if (!colSet.has(key)) { colSet.add(key); colOrder.push(key); }
+          });
+        }
+        getElementChildren(row).forEach(cell => {
+          if (!colSet.has(cell.tagName)) { colSet.add(cell.tagName); colOrder.push(cell.tagName); }
+        });
+      });
+
+      const headers = colOrder.map(k => k.startsWith('@') ? humanizeTag(k.slice(1)) : humanizeTag(k));
+      const body = rows.map(row => colOrder.map(colKey => {
+        if (colKey.startsWith('@')) return row.getAttribute(colKey.slice(1)) || '—';
+        const matched = getElementChildren(row).filter(c => c.tagName === colKey);
+        if (matched.length === 0) return '—';
+        return matched.map(m => {
+          const kids = getElementChildren(m);
+          if (kids.length === 0) return getDirectText(m) || '—';
+          return kids.map(k => `${humanizeTag(k.tagName)}: ${k.textContent.trim()}`).join(', ');
+        }).join('; ');
+      }));
+
+      return { headers, body };
+    }
+
+    function parseXml() {
+      const raw = state.xmlText.trim();
+      const lines = state.xmlText ? state.xmlText.split(/\r?\n/).length : 0;
+      const bytes = new Blob([state.xmlText]).size;
+      dom.xmlSizeStats.textContent = bytes >= 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${bytes} B`;
+
+      if (!raw) {
+        state.parsedDoc = null;
+        state.parseError = 'XML editor is empty. Open a file or paste XML.';
+        dom.xmlStats.textContent = `0 nodes · ${lines} lines`;
+        updateValidationUI();
+        return;
+      }
+
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(raw, 'application/xml');
+      const parserError = doc.querySelector('parsererror');
+
+      if (parserError) {
+        state.parsedDoc = null;
+        const msg = parserError.textContent.replace(/\s+/g, ' ').trim();
+        state.parseError = msg.length > 180 ? msg.slice(0, 180) + '…' : msg;
+        dom.xmlStats.textContent = `Error · ${lines} lines`;
+      } else {
+        state.parsedDoc = doc;
+        state.parseError = null;
+        dom.xmlStats.textContent = `${doc.getElementsByTagName('*').length} elements · ${lines} lines`;
+      }
+      updateValidationUI();
+    }
+
+    function updateValidationUI() {
+      if (state.parseError) {
+        dom.validationBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+        dom.validationBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Invalid';
+        dom.xmlErrorBanner.classList.remove('hidden');
+        dom.xmlErrorText.textContent = state.parseError;
+      } else {
+        dom.validationBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        dom.validationBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Valid';
+        dom.xmlErrorBanner.classList.add('hidden');
+      }
+    }
+
+    function formatXmlString(xmlStr) {
+      const cleaned = xmlStr.replace(/>\s+</g, '><').trim();
+      const tokens = cleaned.replace(/(>)(<)(\/*)/g, '$1\n$2$3').split('\n');
+      let indent = 0;
+      const formatted = [];
+      tokens.forEach(line => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        if (/^<\/.+>/.test(trimmed)) indent = Math.max(0, indent - 1);
+        formatted.push('  '.repeat(indent) + trimmed);
+        if (/^<[^!?/][^>]*[^/]>$/.test(trimmed) && !/<\/[^>]+>$/.test(trimmed)) indent += 1;
+      });
+      return formatted.join('\n');
+    }
+
+    function syncControlsUI() {
+      const dims = getActiveDimensions();
+      const orientText = state.orientation === 'portrait' ? 'Portrait' : 'Landscape';
+      dom.headerSizeBadge.textContent = `${dims.label} · ${Number(dims.w.toFixed(1))} × ${Number(dims.h.toFixed(1))} mm · ${orientText}`;
+      dom.previewMetaPill.textContent = `${dims.label} (${Number(dims.w.toFixed(1))} × ${Number(dims.h.toFixed(1))} mm)`;
+
+      const modeLabels = { smart: 'Smart Report', tree: 'Tree View', raw: 'Raw XML' };
+      dom.previewModeBadge.textContent = modeLabels[state.renderMode];
+      dom.pageSizeSelect.value = state.pageSize;
+      dom.customSizeRow.classList.toggle('hidden', state.pageSize !== 'custom');
+      dom.marginValueLabel.textContent = `${state.margin} mm`;
+
+      dom.quickSizePills.forEach(btn => {
+        const active = btn.dataset.size === state.pageSize;
+        btn.className = active
+          ? 'size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border bg-indigo-600 text-white border-indigo-600 shadow-sm transition'
+          : 'size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border bg-white text-slate-600 border-slate-200 hover:border-indigo-300 transition';
+      });
+
+      const activeOrient = 'flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition';
+      const idleOrient = 'flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      dom.orientPortrait.className = state.orientation === 'portrait' ? activeOrient : idleOrient;
+      dom.orientLandscape.className = state.orientation === 'landscape' ? activeOrient : idleOrient;
+
+      dom.modeBtns.forEach(btn => {
+        const active = btn.dataset.mode === state.renderMode;
+        btn.className = active
+          ? 'mode-btn flex flex-col items-center gap-1 p-2.5 rounded-xl border border-indigo-600 bg-indigo-50 text-indigo-700 text-xs font-semibold transition'
+          : 'mode-btn flex flex-col items-center gap-1 p-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold transition';
+      });
+
+      dom.themeSwatches.forEach(btn => {
+        const active = btn.dataset.theme === state.theme;
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-offset-2', active);
+        btn.classList.toggle('ring-slate-900', active);
+      });
+    }
+
+    function renderSmartPreviewHTML(rootEl, theme, fontPx) {
+      let html = '';
+      function renderNode(el, depth) {
+        const children = getElementChildren(el);
+        const attrs = state.showAttributes ? getAttributesArray(el) : [];
+        const text = getDirectText(el);
+
+        if (isRepeatingTableContainer(el)) {
+          const { headers, body } = extractTableData(el);
+          html += `
+            <div class="mb-3">
+              <div class="text-[11px] font-bold uppercase tracking-wider mb-1.5 pb-0.5 border-b" style="color:${theme.hex}; border-color:${theme.lightBg};">
+                ${escapeHtml(humanizeTag(el.tagName))} (${body.length})
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-left" style="font-size:${Math.max(9, fontPx - 1)}px;">
+                  <thead>
+                    <tr style="background:${theme.hex}; color:#ffffff;">
+                      ${headers.map(h => `<th class="px-2 py-1.5 font-semibold border border-white/20">${escapeHtml(h)}</th>`).join('')}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${body.map((row, idx) => `
+                      <tr style="background:${idx % 2 === 1 ? '#f8fafc' : '#ffffff'};">
+                        ${row.map(cell => `<td class="px-2 py-1.5 border border-slate-200 text-slate-700 align-top">${escapeHtml(cell)}</td>`).join('')}
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>`;
+          return;
+        }
+
+        const leafChildren = children.filter(c => getElementChildren(c).length === 0 && (!state.showAttributes || c.attributes.length === 0));
+        const complexChildren = children.filter(c => getElementChildren(c).length > 0 || (state.showAttributes && c.attributes.length > 0));
+
+        if (depth > 0) {
+          html += `<div class="mb-2.5"><div class="flex flex-wrap items-center gap-2 mb-1">
+            <span class="font-bold text-slate-800" style="font-size:${fontPx + 1}px; color:${depth === 1 ? theme.hex : '#1e293b'};">${escapeHtml(humanizeTag(el.tagName))}</span>
+            ${attrs.map(a => `<span class="px-1.5 py-0.5 rounded text-[9px] font-medium" style="background:${theme.lightBg}; color:${theme.hex};">${escapeHtml(a.name)}: ${escapeHtml(a.value)}</span>`).join('')}
+          </div>`;
+        } else if (attrs.length > 0) {
+          html += `<div class="flex flex-wrap gap-1.5 mb-3">${attrs.map(a => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background:${theme.lightBg}; color:${theme.hex};">${escapeHtml(humanizeTag(a.name))}: ${escapeHtml(a.value)}</span>`).join('')}</div>`;
+        }
+
+        if (text && children.length === 0) {
+          html += `<p class="text-slate-700 mb-1.5" style="font-size:${fontPx}px;">${escapeHtml(text)}</p>`;
+        }
+
+        if (leafChildren.length > 0) {
+          html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 bg-slate-50/80 border border-slate-200/80 rounded-lg p-2.5 mb-2.5" style="font-size:${fontPx}px;">`;
+          leafChildren.forEach(leaf => {
+            html += `<div class="flex items-baseline justify-between gap-2 border-b border-slate-100 pb-0.5 last:border-0">
+              <span class="font-semibold text-slate-500 shrink-0">${escapeHtml(humanizeTag(leaf.tagName))}</span>
+              <span class="text-slate-800 text-right break-words">${escapeHtml(getDirectText(leaf) || '—')}</span>
+            </div>`;
+          });
+          html += `</div>`;
+        }
+
+        complexChildren.forEach(child => renderNode(child, depth + 1));
+        if (depth > 0) html += `</div>`;
+      }
+      renderNode(rootEl, 0);
+      return html;
+    }
+
+    function renderTreePreviewHTML(rootEl, theme, fontPx) {
+      let html = `<div class="font-mono-code space-y-1" style="font-size:${Math.max(9, fontPx - 0.5)}px;">`;
+      function walk(el, depth) {
+        const attrs = state.showAttributes ? getAttributesArray(el) : [];
+        const children = getElementChildren(el);
+        const text = getDirectText(el);
+        const padLeft = depth * 12;
+        const attrHtml = attrs.length
+          ? attrs.map(a => `<span class="text-amber-700"> ${escapeHtml(a.name)}=<span class="text-emerald-700">"${escapeHtml(a.value)}"</span></span>`).join('')
+          : '';
+        if (children.length === 0) {
+          html += `<div style="padding-left:${padLeft}px;" class="leading-snug"><span class="font-semibold" style="color:${theme.hex};">&lt;${escapeHtml(el.tagName)}&gt;</span>${attrHtml} <span class="text-slate-800">${escapeHtml(text)}</span></div>`;
+        } else {
+          html += `<div style="padding-left:${padLeft}px;" class="leading-snug pt-0.5"><span class="font-bold" style="color:${theme.hex};">▸ ${escapeHtml(el.tagName)}</span>${attrHtml}</div>`;
+          children.forEach(c => walk(c, depth + 1));
+        }
+      }
+      walk(rootEl, 0);
+      html += `</div>`;
+      return html;
+    }
+
+    function renderPreview() {
+      const dims = getActiveDimensions();
+      const theme = THEMES[state.theme] || THEMES.indigo;
+      const fontMap = { small: 10, medium: 11.5, large: 13 };
+      const fontPx = fontMap[state.fontSize] || 11.5;
+
+      dom.paperSheet.style.aspectRatio = `${dims.w} / ${dims.h}`;
+      dom.paperSheet.style.maxWidth = state.orientation === 'landscape' ? '680px' : '540px';
+      const padPct = Math.max(3, Math.min(14, (state.margin / dims.w) * 100));
+
+      if (!state.parsedDoc) {
+        dom.paperSheet.innerHTML = `<div class="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-400">
+          <p class="text-sm font-semibold text-slate-600">Preview Unavailable</p>
+          <p class="text-xs text-slate-400 mt-1 max-w-xs">${escapeHtml(state.parseError || 'Provide valid XML to preview.')}</p>
+        </div>`;
+        return;
+      }
+
+      const rootEl = state.parsedDoc.documentElement;
+      const resolvedTitle = state.docTitle.trim() || humanizeTag(rootEl.tagName);
+
+      let bodyContent = '';
+      if (state.renderMode === 'smart') {
+        bodyContent = renderSmartPreviewHTML(rootEl, theme, fontPx);
+      } else if (state.renderMode === 'tree') {
+        bodyContent = renderTreePreviewHTML(rootEl, theme, fontPx);
+      } else {
+        bodyContent = `<pre class="font-mono-code whitespace-pre-wrap break-words text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-3 leading-relaxed" style="font-size:${Math.max(8.5, fontPx - 1.5)}px;">${escapeHtml(formatXmlString(state.xmlText))}</pre>`;
+      }
+
+      dom.paperSheet.innerHTML = `
+        <div class="flex-1 flex flex-col overflow-y-auto" style="padding:${padPct.toFixed(1)}%;">
+          <div class="pb-2.5 mb-3 border-b-2 flex items-end justify-between gap-2" style="border-color:${theme.hex};">
+            <div class="min-w-0">
+              <h3 class="font-bold text-slate-900 truncate" style="font-size:${fontPx + 5}px;">${escapeHtml(resolvedTitle)}</h3>
+              <p class="text-[10px] text-slate-500 mt-0.5">Source: ${escapeHtml(state.fileName || 'XML Document')}</p>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide" style="background:${theme.lightBg}; color:${theme.hex};">
+                ${escapeHtml(dims.label)} · ${state.orientation === 'portrait' ? 'Portrait' : 'Landscape'}
+              </span>
+            </div>
+          </div>
+          <div class="flex-1">${bodyContent}</div>
+          ${state.showPageNums ? `<div class="mt-4 pt-2 border-t border-slate-200 flex items-center justify-between text-[9px] text-slate-400"><span>XML to PDF Studio</span><span>Page 1</span></div>` : ''}
+        </div>`;
+    }
+
+    // --- Export PDF (Works natively on Android via Capacitor Filesystem + Share, AND on Web via doc.save) ---
+    async function generatePDF() {
+      if (!state.parsedDoc) {
+        showToast('Fix XML syntax errors before exporting.', 'error');
+        return;
+      }
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDF engine is loading. Try again in a moment.', 'error');
+        return;
+      }
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const dims = getActiveDimensions();
+        const theme = THEMES[state.theme] || THEMES.indigo;
+        const margin = state.margin;
+        const fontSizes = {
+          small:  { base: 8.5, heading: 10.5, title: 15, code: 7.5 },
+          medium: { base: 10,  heading: 12,   title: 17, code: 8.5 },
+          large:  { base: 11.5,heading: 13.5, title: 19, code: 9.5 }
+        };
+        const fs = fontSizes[state.fontSize] || fontSizes.medium;
+
+        const doc = new jsPDF({
+          orientation: state.orientation,
+          unit: 'mm',
+          format: [dims.w, dims.h],
+          compress: true
+        });
+
+        const pageW = doc.internal.pageSize.getWidth();
+        const pageH = doc.internal.pageSize.getHeight();
+        const contentW = pageW - margin * 2;
+        const bottomLimit = pageH - margin - (state.showPageNums ? 8 : 2);
+        let y = margin;
+
+        const rootEl = state.parsedDoc.documentElement;
+        const resolvedTitle = state.docTitle.trim() || humanizeTag(rootEl.tagName);
+
+        function ensureSpace(neededMm) {
+          if (y + neededMm > bottomLimit) {
+            doc.addPage([dims.w, dims.h], state.orientation);
+            y = margin;
+          }
+        }
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(fs.title);
+        doc.setTextColor(15, 23, 42);
+        const titleLines = doc.splitTextToSize(resolvedTitle, contentW - 32);
+        doc.text(titleLines, margin, y + 5);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(...theme.rgb);
+        doc.text(`${dims.label} (${Number(dims.w.toFixed(0))}×${Number(dims.h.toFixed(0))} mm)`, pageW - margin, y + 4, { align: 'right' });
+
+        y += titleLines.length * (fs.title * 0.42) + 3;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text(`Source: ${state.fileName || 'XML Document'}`, margin, y);
+        y += 3.5;
+
+        doc.setDrawColor(...theme.rgb);
+        doc.setLineWidth(0.6);
+        doc.line(margin, y, pageW - margin, y);
+        y += 6;
+
+        if (state.renderMode === 'smart') {
+          function writeSmartNode(el, depth) {
+            const children = getElementChildren(el);
+            const attrs = state.showAttributes ? getAttributesArray(el) : [];
+            const text = getDirectText(el);
+
+            if (isRepeatingTableContainer(el)) {
+              const { headers, body } = extractTableData(el);
+              ensureSpace(16);
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(fs.heading - 1);
+              doc.setTextColor(...theme.rgb);
+              doc.text(`${humanizeTag(el.tagName)} (${body.length})`, margin, y);
+              y += 3;
+
+              doc.autoTable({
+                startY: y,
+                head: [headers],
+                body: body,
+                margin: { left: margin, right: margin, top: margin, bottom: margin + (state.showPageNums ? 8 : 2) },
+                styles: { font: 'helvetica', fontSize: Math.max(7.5, fs.base - 1), cellPadding: 2.2, textColor: [30, 41, 59], overflow: 'linebreak' },
+                headStyles: { fillColor: theme.rgb, textColor: [255, 255, 255], fontStyle: 'bold' },
+                alternateRowStyles: { fillColor: [248, 250, 252] },
+                theme: 'grid'
+              });
+              y = doc.lastAutoTable.finalY + 6;
+              return;
+            }
+
+            const leafChildren = children.filter(c => getElementChildren(c).length === 0 && (!state.showAttributes || c.attributes.length === 0));
+            const complexChildren = children.filter(c => getElementChildren(c).length > 0 || (state.showAttributes && c.attributes.length > 0));
+
+            if (depth > 0) {
+              ensureSpace(10);
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(depth === 1 ? fs.heading : fs.base + 0.5);
+              doc.setTextColor(...(depth === 1 ? theme.rgb : [30, 41, 59]));
+              let headingStr = humanizeTag(el.tagName);
+              if (attrs.length > 0) headingStr += '  [' + attrs.map(a => `${a.name}: ${a.value}`).join(', ') + ']';
+              const hLines = doc.splitTextToSize(headingStr, contentW);
+              doc.text(hLines, margin, y);
+              y += hLines.length * 4.8 + 1.5;
+            } else if (attrs.length > 0) {
+              ensureSpace(8);
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(fs.base - 1);
+              doc.setTextColor(...theme.rgb);
+              const aLines = doc.splitTextToSize(attrs.map(a => `${humanizeTag(a.name)}: ${a.value}`).join('   |   '), contentW);
+              doc.text(aLines, margin, y);
+              y += aLines.length * 4.5 + 3;
+            }
+
+            if (text && children.length === 0) {
+              ensureSpace(6);
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(fs.base);
+              doc.setTextColor(51, 65, 85);
+              const tLines = doc.splitTextToSize(text, contentW);
+              doc.text(tLines, margin, y);
+              y += tLines.length * 4.6 + 2;
+            }
+
+            if (leafChildren.length > 0) {
+              doc.autoTable({
+                startY: y,
+                body: leafChildren.map(leaf => [humanizeTag(leaf.tagName), getDirectText(leaf) || '—']),
+                margin: { left: margin, right: margin, top: margin, bottom: margin + (state.showPageNums ? 8 : 2) },
+                styles: { font: 'helvetica', fontSize: fs.base - 0.5, cellPadding: 2, textColor: [30, 41, 59] },
+                columnStyles: {
+                  0: { fontStyle: 'bold', textColor: [100, 116, 139], cellWidth: Math.min(55, contentW * 0.36), fillColor: [248, 250, 252] },
+                  1: { cellWidth: 'auto' }
+                },
+                theme: 'grid'
+              });
+              y = doc.lastAutoTable.finalY + 5;
+            }
+
+            complexChildren.forEach(child => writeSmartNode(child, depth + 1));
+          }
+          writeSmartNode(rootEl, 0);
+        } else if (state.renderMode === 'tree') {
+          function writeTreeNode(el, depth) {
+            const attrs = state.showAttributes ? getAttributesArray(el) : [];
+            const children = getElementChildren(el);
+            const text = getDirectText(el);
+            const indentMm = Math.min(depth * 5, contentW * 0.45);
+            const availW = contentW - indentMm;
+            const attrStr = attrs.length ? ' (' + attrs.map(a => `${a.name}="${a.value}"`).join(', ') + ')' : '';
+
+            ensureSpace(6);
+            doc.setFont('courier', children.length > 0 ? 'bold' : 'normal');
+            doc.setFontSize(fs.code + 0.5);
+
+            if (children.length === 0) {
+              const lines = doc.splitTextToSize(`<${el.tagName}>${attrStr}: ${text}`, availW);
+              lines.forEach(line => { ensureSpace(4.5); doc.setTextColor(30, 41, 59); doc.text(line, margin + indentMm, y); y += 4.4; });
+            } else {
+              doc.setTextColor(...theme.rgb);
+              const lines = doc.splitTextToSize(`> ${el.tagName}${attrStr}`, availW);
+              lines.forEach(line => { ensureSpace(4.8); doc.text(line, margin + indentMm, y); y += 4.6; });
+              children.forEach(c => writeTreeNode(c, depth + 1));
+            }
+          }
+          writeTreeNode(rootEl, 0);
+        } else {
+          const prettyXml = formatXmlString(state.xmlText);
+          doc.setFont('courier', 'normal');
+          doc.setFontSize(fs.code);
+          doc.setTextColor(30, 41, 59);
+          prettyXml.split('\n').forEach(rawLine => {
+            doc.splitTextToSize(rawLine || ' ', contentW).forEach(wLine => {
+              ensureSpace(4.2);
+              doc.text(wLine, margin, y);
+              y += 4.0;
+            });
+          });
+        }
+
+        if (state.showPageNums) {
+          const totalPages = doc.internal.getNumberOfPages();
+          for (let i = 1; i <= totalPages; i++) {
+            doc.setPage(i);
+            doc.setDrawColor(226, 232, 240);
+            doc.setLineWidth(0.3);
+            doc.line(margin, pageH - margin - 4.5, pageW - margin, pageH - margin - 4.5);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8);
+            doc.setTextColor(148, 163, 184);
+            doc.text('XML to PDF Studio', margin, pageH - margin - 1);
+            doc.text(`Page ${i} of ${totalPages}`, pageW - margin, pageH - margin - 1, { align: 'right' });
+          }
+        }
+
+        const safeBase = (state.fileName || resolvedTitle || 'document')
+          .replace(/\.xml$/i, '')
+          .replace(/[^a-zA-Z0-9_-]+/g, '-')
+          .toLowerCase();
+        const outName = `${safeBase}-${dims.label.toLowerCase().replace(/\s+/g, '')}.pdf`;
+
+        // Native Capacitor Android Save & Share
+        if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+          const Plugins = window.Capacitor.Plugins || {};
+          if (Plugins.Filesystem && Plugins.Share) {
+            const dataUri = doc.output('datauristring');
+            const base64Data = dataUri.split(',')[1];
+            const saved = await Plugins.Filesystem.writeFile({
+              path: outName,
+              data: base64Data,
+              directory: 'CACHE'
+            });
+            await Plugins.Share.share({
+              title: outName,
+              text: `Converted PDF (${dims.label})`,
+              url: saved.uri,
+              dialogTitle: 'Save or Share PDF'
+            });
+            showToast(`PDF ready: ${outName}`);
+            return;
+          }
+        }
+
+        // Standard Browser Download
+        doc.save(outName);
+        showToast(`PDF downloaded: ${outName}`);
+      } catch (err) {
+        console.error(err);
+        showToast('Export failed: ' + (err.message || 'Unknown error'), 'error');
+      }
+    }
+
+    // --- GitHub Release Update Checker ---
+    async function checkGitHubUpdates() {
+      dom.updateModal.classList.remove('hidden');
+      dom.downloadUpdateLink.classList.add('hidden');
+      dom.updateModalBody.innerHTML = `<p>Current version: <strong>v${APP_VERSION}</strong></p><p class="text-slate-500">Checking GitHub (${GITHUB_REPO}) for newer APK builds...</p>`;
+      try {
+        const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
+        if (!res.ok) throw new Error('No published release found yet.');
+        const data = await res.json();
+        const latestTag = data.tag_name || 'Latest';
+        const apkAsset = (data.assets || []).find(a => a.name && a.name.endsWith('.apk'));
+        const dlUrl = apkAsset ? apkAsset.browser_download_url : data.html_url;
+        dom.updateModalBody.innerHTML = `
+          <p>Current version: <strong>v${APP_VERSION}</strong></p>
+          <p>Latest on GitHub: <strong class="text-indigo-600">${escapeHtml(latestTag)}</strong></p>
+          <p class="text-slate-500">Tap below to download and install the latest Android APK build.</p>
+        `;
+        dom.downloadUpdateLink.href = dlUrl;
+        dom.downloadUpdateLink.classList.remove('hidden');
+      } catch (err) {
+        dom.updateModalBody.innerHTML = `
+          <p>Current version: <strong>v${APP_VERSION}</strong></p>
+          <p class="text-slate-500">Could not reach GitHub releases (${escapeHtml(err.message)}). Push a commit to <code>${GITHUB_REPO}</code> to trigger an automatic APK build.</p>
+        `;
+      }
+    }
+
+    // --- File Loading ---
+    function handleFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        state.xmlText = String(e.target.result || '');
+        state.fileName = file.name;
+        dom.xmlEditor.value = state.xmlText;
+        dom.fileStatusText.textContent = `Loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+        parseXml();
+        renderPreview();
+        showToast(`Loaded ${file.name}`, 'info');
+      };
+      reader.onerror = () => showToast('Could not read the selected file.', 'error');
+      reader.readAsText(file);
+    }
+
+    // --- Listeners ---
+    dom.mobileNavBtns.forEach(btn => btn.addEventListener('click', () => switchMobileTab(btn.dataset.tab)));
+    dom.browseFileBtn.addEventListener('click', e => { e.stopPropagation(); dom.fileInput.click(); });
+    dom.dropzone.addEventListener('click', () => dom.fileInput.click());
+    dom.fileInput.addEventListener('change', e => {
+      if (e.target.files && e.target.files[0]) { handleFile(e.target.files[0]); e.target.value = ''; }
+    });
+    dom.dropzone.addEventListener('dragover', e => { e.preventDefault(); dom.dropzone.classList.add('dropzone-active'); });
+    dom.dropzone.addEventListener('dragleave', () => dom.dropzone.classList.remove('dropzone-active'));
+    dom.dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dom.dropzone.classList.remove('dropzone-active');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+    });
+
+    dom.xmlEditor.addEventListener('input', () => { state.xmlText = dom.xmlEditor.value; parseXml(); renderPreview(); });
+    dom.sampleSelect.addEventListener('change', () => {
+      const key = dom.sampleSelect.value;
+      if (SAMPLES[key]) {
+        state.xmlText = SAMPLES[key];
+        state.fileName = `${key}-sample.xml`;
+        dom.xmlEditor.value = state.xmlText;
+        dom.fileStatusText.textContent = `Sample loaded: ${state.fileName}`;
+        parseXml();
+        renderPreview();
+        showToast(`Loaded ${key} sample`, 'info');
+      }
+    });
+    dom.formatXmlBtn.addEventListener('click', () => {
+      if (!state.xmlText.trim()) return;
+      state.xmlText = formatXmlString(state.xmlText);
+      dom.xmlEditor.value = state.xmlText;
+      parseXml();
+      renderPreview();
+      showToast('XML formatted', 'info');
+    });
+    dom.copyXmlBtn.addEventListener('click', () => {
+      if (!state.xmlText) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(state.xmlText).then(() => showToast('XML copied', 'info')).catch(() => fallbackCopy(state.xmlText));
+      } else fallbackCopy(state.xmlText);
+    });
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('XML copied', 'info'); } catch (e) { showToast('Copy failed', 'error'); }
+      ta.remove();
+    }
+    dom.clearXmlBtn.addEventListener('click', () => {
+      state.xmlText = ''; state.fileName = 'untitled.xml'; dom.xmlEditor.value = '';
+      dom.fileStatusText.textContent = 'Editor cleared';
+      parseXml(); renderPreview();
+    });
+
+    dom.pageSizeSelect.addEventListener('change', () => { state.pageSize = dom.pageSizeSelect.value; syncControlsUI(); renderPreview(); });
+    dom.quickSizePills.forEach(btn => btn.addEventListener('click', () => { state.pageSize = btn.dataset.size; syncControlsUI(); renderPreview(); }));
+    dom.customWidth.addEventListener('input', () => { state.customWidth = Number(dom.customWidth.value) || 180; syncControlsUI(); renderPreview(); });
+    dom.customHeight.addEventListener('input', () => { state.customHeight = Number(dom.customHeight.value) || 250; syncControlsUI(); renderPreview(); });
+    dom.orientPortrait.addEventListener('click', () => { state.orientation = 'portrait'; syncControlsUI(); renderPreview(); });
+    dom.orientLandscape.addEventListener('click', () => { state.orientation = 'landscape'; syncControlsUI(); renderPreview(); });
+    dom.marginRange.addEventListener('input', () => { state.margin = Number(dom.marginRange.value); syncControlsUI(); renderPreview(); });
+    dom.modeBtns.forEach(btn => btn.addEventListener('click', () => { state.renderMode = btn.dataset.mode; syncControlsUI(); renderPreview(); }));
+    dom.docTitleInput.addEventListener('input', () => { state.docTitle = dom.docTitleInput.value; renderPreview(); });
+    dom.fontSizeSelect.addEventListener('change', () => { state.fontSize = dom.fontSizeSelect.value; renderPreview(); });
+    dom.themeSwatches.forEach(btn => btn.addEventListener('click', () => { state.theme = btn.dataset.theme; syncControlsUI(); renderPreview(); }));
+    dom.showAttributesCheck.addEventListener('change', () => { state.showAttributes = dom.showAttributesCheck.checked; renderPreview(); });
+    dom.showPageNumsCheck.addEventListener('change', () => { state.showPageNums = dom.showPageNumsCheck.checked; renderPreview(); });
+    dom.resetSettingsBtn.addEventListener('click', () => {
+      state.pageSize = 'a4'; state.customWidth = 180; state.customHeight = 250; state.orientation = 'portrait';
+      state.margin = 15; state.renderMode = 'smart'; state.docTitle = ''; state.fontSize = 'medium';
+      state.theme = 'indigo'; state.showAttributes = true; state.showPageNums = true;
+      dom.customWidth.value = 180; dom.customHeight.value = 250; dom.marginRange.value = 15;
+      dom.docTitleInput.value = ''; dom.fontSizeSelect.value = 'medium';
+      dom.showAttributesCheck.checked = true; dom.showPageNumsCheck.checked = true;
+      syncControlsUI(); renderPreview(); showToast('Reset to A4 defaults', 'info');
+    });
+
+    dom.downloadPdfBtnTop.addEventListener('click', generatePDF);
+    dom.downloadPdfBtnMain.addEventListener('click', generatePDF);
+    dom.checkUpdateBtn.addEventListener('click', checkGitHubUpdates);
+    dom.closeUpdateModal.addEventListener('click', () => dom.updateModal.classList.add('hidden'));
+    dom.dismissUpdateBtn.addEventListener('click', () => dom.updateModal.classList.add('hidden'));
+
+    window.addEventListener('DOMContentLoaded', () => {
+      dom.xmlEditor.value = state.xmlText;
+      parseXml();
+      syncControlsUI();
+      renderPreview();
+      if (window.lucide) lucide.createIcons();
+      if ('serviceWorker' in navigator && !window.Capacitor) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
