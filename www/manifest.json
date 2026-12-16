@@ -1,7 +1,7 @@
 {
-  "name": "XML to PDF Studio",
-  "short_name": "XML to PDF",
-  "description": "Convert XML files to vector PDFs in A4, B5, A5, Letter, Legal, and custom paper sizes.",
+  "name": "HTML to PDF Studio",
+  "short_name": "HTML to PDF",
+  "description": "Convert HTML files or code to PDFs in A3, A4, A5, B4, B5, B6, Letter, Legal, and custom sizes.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f8fafc",
