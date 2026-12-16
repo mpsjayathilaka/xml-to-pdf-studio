@@ -1,10 +1,10 @@
 {
-  "name": "HTML to PDF Studio",
-  "short_name": "HTML to PDF",
-  "description": "Convert HTML files or code to PDFs in A3, A4, A5, B4, B5, B6, Letter, Legal, and custom sizes.",
+  "name": "FileForge \u2014 All-in-One Converter",
+  "short_name": "FileForge",
+  "description": "100% client-side PDF, Image, and Data file converter studio.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f8fafc",
+  "background_color": "#fafafa",
   "theme_color": "#4f46e5",
   "orientation": "any",
   "icons": [

@@ -1,6 +1,6 @@
 {
   "appId": "com.mpsjayathilaka.xmltopdf",
-  "appName": "HTML to PDF Studio",
+  "appName": "FileForge Converter",
   "webDir": "www",
   "server": {
     "androidScheme": "https"

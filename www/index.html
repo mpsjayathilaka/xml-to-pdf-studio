@@ -1,368 +1,226 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FileForge — All-in-One Client-Side File Converter</title>
   <meta name="theme-color" content="#4f46e5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>HTML to PDF Studio — Multi-Size Converter</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-512.png" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-
-    :root {
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
-    }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
 
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
-      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    .font-mono-code {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    .hero-glow {
+      background: radial-gradient(ellipse 70% 50% at 50% -10%, rgba(99, 102, 241, 0.14), transparent 70%);
+    }
+    .dark .hero-glow {
+      background: radial-gradient(ellipse 70% 50% at 50% -10%, rgba(99, 102, 241, 0.22), transparent 70%);
+    }
+
+    .tool-card {
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .tool-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .dropzone-active {
+      border-color: #6366f1 !important;
+      background-color: rgba(99, 102, 241, 0.08) !important;
+    }
+
+    .drag-item-over {
+      border-color: #6366f1 !important;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+    }
+
+    .paper-sheet {
+      background: #ffffff;
+      box-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.18), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e4e4e7;
     }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: #a1a1aa; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #3f3f46; }
 
-    .paper-sheet {
-      background: #ffffff;
-      box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
-      border: 1px solid #e2e8f0;
-      transition: aspect-ratio 0.25s ease, max-width 0.25s ease;
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
+    .toast-enter { animation: toastIn 0.2s ease-out forwards; }
 
-    .dropzone-active {
-      border-color: #4f46e5 !important;
-      background-color: #eef2ff !important;
-    }
-
-    @keyframes slideUpFade {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .toast-enter { animation: slideUpFade 0.22s ease-out forwards; }
-
-    .header-safe { padding-top: var(--safe-top); }
-    .bottom-nav-safe { padding-bottom: max(0.5rem, var(--safe-bottom)); }
-
-    @media (max-width: 1023px) {
-      .mobile-tab-panel { display: none; }
-      .mobile-tab-panel.mobile-active { display: flex; }
-    }
+    /* Markdown preview prose styling */
+    .md-prose h1 { font-size: 1.6em; font-weight: 700; margin: 0.4em 0; border-bottom: 1px solid #e4e4e7; padding-bottom: 0.2em; }
+    .md-prose h2 { font-size: 1.3em; font-weight: 700; margin: 0.7em 0 0.3em; }
+    .md-prose h3 { font-size: 1.1em; font-weight: 600; margin: 0.6em 0 0.2em; }
+    .md-prose p { margin: 0.5em 0; line-height: 1.6; }
+    .md-prose ul { list-style: disc; padding-left: 1.4em; margin: 0.5em 0; }
+    .md-prose ol { list-style: decimal; padding-left: 1.4em; margin: 0.5em 0; }
+    .md-prose code { background: #f4f4f5; padding: 0.15em 0.35em; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.88em; }
+    .md-prose pre { background: #18181b; color: #f4f4f5; padding: 12px; border-radius: 8px; overflow-x: auto; margin: 0.6em 0; }
+    .md-prose pre code { background: transparent; padding: 0; color: inherit; }
+    .md-prose blockquote { border-left: 3px solid #6366f1; padding-left: 12px; color: #52525b; margin: 0.6em 0; }
+    .md-prose table { width: 100%; border-collapse: collapse; margin: 0.7em 0; font-size: 0.9em; }
+    .md-prose th, .md-prose td { border: 1px solid #e4e4e7; padding: 6px 10px; text-align: left; }
+    .md-prose th { background: #f4f4f5; font-weight: 600; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col pb-20 lg:pb-0">
+<body class="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 flex flex-col selection:bg-indigo-500/20">
 
-  <!-- Top App Bar -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 header-safe">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-          <i data-lucide="file-code" class="w-5 h-5"></i>
+  <!-- Sticky Top Navbar -->
+  <header class="sticky top-0 z-40 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left group shrink-0 cursor-pointer">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-sm shadow-indigo-500/20 group-hover:scale-[1.03] transition">
+          <i data-lucide="layers" class="w-5 h-5"></i>
         </div>
-        <div class="min-w-0">
-          <h1 class="text-sm sm:text-lg font-bold text-slate-900 truncate leading-tight">HTML to PDF Studio</h1>
-          <p class="text-[11px] sm:text-xs text-slate-500 truncate">Convert HTML files or code to A4, B5, Letter &amp; Custom PDFs</p>
+        <div>
+          <span class="text-base font-bold tracking-tight text-zinc-900 dark:text-white block leading-none">FileForge</span>
+          <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">All-in-One Studio</span>
+        </div>
+      </button>
+
+      <!-- Quick Search Bar -->
+      <div class="flex-1 max-w-md hidden sm:block">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="toolSearchInput" type="search" placeholder="Search a tool... (e.g., HTML, HEIC, Merge, JSON)" class="w-full pl-10 pr-4 py-2 text-sm rounded-xl bg-zinc-100/80 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:bg-white dark:focus:bg-zinc-900 transition" />
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <span id="headerSizeBadge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
-          A4 · 210 × 297 mm · Portrait
+      <!-- Right Actions: Theme Toggle -->
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          Local &amp; Private
         </span>
-        <button id="checkUpdateBtn" type="button" title="Check GitHub Updates" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
-          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        <button id="themeToggleBtn" type="button" aria-label="Toggle Dark Mode" class="w-9 h-9 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center text-zinc-700 dark:text-zinc-300 transition cursor-pointer">
+          <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
         </button>
-        <button id="downloadPdfBtnTop" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
-          <i data-lucide="download" class="w-4 h-4"></i>
-          <span id="exportTopLabel">Export PDF</span>
-        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Search + Category Filter Bar -->
+    <div id="navSubBar" class="border-t border-zinc-200/60 dark:border-zinc-800/60 bg-zinc-50/70 dark:bg-zinc-950/70">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="sm:hidden relative">
+          <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="toolSearchMobile" type="search" placeholder="Search a tool..." class="w-full pl-9 pr-3 py-1.5 text-sm rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        </div>
+        <div id="categoryPills" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+          <button type="button" data-cat="all" class="cat-pill px-3.5 py-1.5 rounded-lg text-xs font-semibold transition shrink-0 cursor-pointer">All Tools (10)</button>
+          <button type="button" data-cat="pdf" class="cat-pill px-3.5 py-1.5 rounded-lg text-xs font-semibold transition shrink-0 cursor-pointer">PDF Tools (5)</button>
+          <button type="button" data-cat="image" class="cat-pill px-3.5 py-1.5 rounded-lg text-xs font-semibold transition shrink-0 cursor-pointer">Image Tools (3)</button>
+          <button type="button" data-cat="data" class="cat-pill px-3.5 py-1.5 rounded-lg text-xs font-semibold transition shrink-0 cursor-pointer">Data &amp; Dev Tools (2)</button>
+        </div>
+        <span id="visibleCountLabel" class="hidden sm:inline text-xs text-zinc-500 dark:text-zinc-400 font-medium">Showing 10 tools</span>
       </div>
     </div>
   </header>
 
-  <!-- Main Workspace -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-      <!-- Left Column (Desktop) / Tabs 1 & 2 (Mobile) -->
-      <div class="lg:col-span-5 flex flex-col gap-4">
-
-        <!-- TAB 1: HTML INPUT -->
-        <section id="panelHtml" class="mobile-tab-panel mobile-active flex flex-col gap-4">
-          <!-- Upload Dropzone -->
-          <div id="dropzone" class="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-4 transition cursor-pointer hover:border-indigo-400 hover:bg-slate-50/70">
-            <input id="fileInput" type="file" accept=".html,.htm,text/html" class="hidden" />
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <i data-lucide="upload-cloud" class="w-5 h-5"></i>
-              </div>
-              <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold text-slate-800">Open HTML file or drag &amp; drop</p>
-                <p id="fileStatusText" class="text-xs text-slate-500 truncate mt-0.5">Supports .html / .htm with inline CSS</p>
-              </div>
-              <button id="browseFileBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition shrink-0">
-                Browse
-              </button>
-            </div>
-          </div>
-
-          <!-- HTML Code Editor -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div class="px-3.5 py-2.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">HTML Code</span>
-                <span id="statusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                  Ready
-                </span>
-              </div>
-
-              <div class="flex items-center gap-1.5">
-                <select id="sampleSelect" aria-label="Load HTML Template" class="text-xs bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                  <option value="invoice">Template: Invoice</option>
-                  <option value="resume">Template: Resume / CV</option>
-                  <option value="report">Template: Report</option>
-                </select>
-                <button id="copyHtmlBtn" type="button" title="Copy HTML" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 transition">
-                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                </button>
-                <button id="clearHtmlBtn" type="button" title="Clear HTML" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-600 transition">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
-            </div>
-
-            <textarea id="htmlEditor" spellcheck="false" rows="14" placeholder="Paste your HTML &amp; CSS here..." class="w-full p-3.5 font-mono-code text-xs leading-relaxed text-slate-800 bg-white focus:outline-none resize-y min-h-[260px]"></textarea>
-
-            <div class="px-3.5 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
-              <span id="htmlStats">0 lines</span>
-              <span id="htmlSizeStats">0 KB</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- TAB 2: PDF PAGE SETTINGS -->
-        <section id="panelSettings" class="mobile-tab-panel flex flex-col">
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
-            <div class="flex items-center justify-between">
-              <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-600"></i>
-                PDF Page &amp; Export Settings
-              </h2>
-              <button id="resetSettingsBtn" type="button" class="text-xs font-medium text-slate-500 hover:text-indigo-600 transition">Reset</button>
-            </div>
-
-            <!-- Paper Size Selector -->
-            <div class="space-y-2">
-              <label for="pageSizeSelect" class="block text-xs font-semibold text-slate-700">Paper Size</label>
-              <select id="pageSizeSelect" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
-                <optgroup label="ISO A Series">
-                  <option value="a3">A3 (297 × 420 mm)</option>
-                  <option value="a4" selected>A4 (210 × 297 mm) — Standard</option>
-                  <option value="a5">A5 (148 × 210 mm)</option>
-                  <option value="a6">A6 (105 × 148 mm)</option>
-                </optgroup>
-                <optgroup label="ISO B Series">
-                  <option value="b4">B4 (250 × 353 mm)</option>
-                  <option value="b5">B5 (176 × 250 mm)</option>
-                  <option value="b6">B6 (125 × 176 mm)</option>
-                </optgroup>
-                <optgroup label="North American">
-                  <option value="letter">US Letter (215.9 × 279.4 mm)</option>
-                  <option value="legal">US Legal (215.9 × 355.6 mm)</option>
-                  <option value="tabloid">Tabloid (279.4 × 431.8 mm)</option>
-                  <option value="executive">Executive (184.1 × 266.7 mm)</option>
-                </optgroup>
-                <optgroup label="Custom">
-                  <option value="custom">Custom Dimensions (mm)</option>
-                </optgroup>
-              </select>
-
-              <!-- Quick Size Pills -->
-              <div class="flex flex-wrap gap-1.5 pt-1" id="quickSizePills">
-                <button type="button" data-size="a4" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">A4</button>
-                <button type="button" data-size="b5" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">B5</button>
-                <button type="button" data-size="a5" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">A5</button>
-                <button type="button" data-size="a3" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">A3</button>
-                <button type="button" data-size="letter" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Letter</button>
-                <button type="button" data-size="legal" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Legal</button>
-                <button type="button" data-size="custom" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Custom</button>
-              </div>
-
-              <!-- Custom Size Inputs -->
-              <div id="customSizeRow" class="hidden grid grid-cols-2 gap-3 pt-2">
-                <div>
-                  <label for="customWidth" class="block text-[11px] font-medium text-slate-600 mb-1">Width (mm)</label>
-                  <input id="customWidth" type="number" min="50" max="1200" step="1" value="180" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                </div>
-                <div>
-                  <label for="customHeight" class="block text-[11px] font-medium text-slate-600 mb-1">Height (mm)</label>
-                  <input id="customHeight" type="number" min="50" max="1200" step="1" value="250" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                </div>
-              </div>
-            </div>
-
-            <!-- Orientation & Margins -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Orientation</label>
-                <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
-                  <button id="orientPortrait" type="button" class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition">
-                    <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i>
-                    Portrait
-                  </button>
-                  <button id="orientLandscape" type="button" class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition">
-                    <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i>
-                    Landscape
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <div class="flex items-center justify-between mb-1.5">
-                  <label for="marginRange" class="text-xs font-semibold text-slate-700">Page Margin</label>
-                  <span id="marginValueLabel" class="text-xs font-semibold text-indigo-600">6 mm</span>
-                </div>
-                <input id="marginRange" type="range" min="0" max="30" step="1" value="6" class="w-full accent-indigo-600 cursor-pointer mt-2" />
-              </div>
-            </div>
-
-            <!-- Smart Layout Scaling -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="viewportWidthSelect" class="block text-xs font-semibold text-slate-700 mb-1">Layout Fit / Scale</label>
-                <select id="viewportWidthSelect" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
-                  <option value="860" selected>Smart Auto-Fit (860px — Clean)</option>
-                  <option value="1024">Wide Desktop (1024px)</option>
-                  <option value="720">Compact (720px)</option>
-                  <option value="0">Native Paper Width (No Scale)</option>
-                </select>
-              </div>
-              <div>
-                <label for="qualitySelect" class="block text-xs font-semibold text-slate-700 mb-1">Render Quality</label>
-                <select id="qualitySelect" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
-                  <option value="1.5">Standard (Fast)</option>
-                  <option value="2" selected>High (Crisp 2x)</option>
-                  <option value="2.5">Ultra (Print 2.5x)</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Output Filename -->
-            <div>
-              <label for="fileNameInput" class="block text-xs font-semibold text-slate-700 mb-1">PDF File Name</label>
-              <input id="fileNameInput" type="text" placeholder="Auto from HTML title or filename" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
-            </div>
-
-            <!-- Toggles -->
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-              <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                <input id="showPageNumsCheck" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                <span>Show Page Numbers</span>
-              </label>
-              <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                <input id="fitOnePageCheck" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                <span>Fit to Single Page</span>
-              </label>
-            </div>
-          </div>
-        </section>
-
+  <!-- VIEW 1: DASHBOARD -->
+  <div id="dashboardView" class="flex-1 hero-glow">
+    <!-- Hero Section -->
+    <section class="max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-8 text-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xs text-zinc-700 dark:text-zinc-300 mb-5">
+        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i>
+        <span>100% Client-Side &bull; Your files never leave your browser.</span>
       </div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-zinc-900 dark:text-white leading-[1.12]">
+        Convert, compress &amp; transform<br class="hidden sm:block" />
+        <span class="bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 dark:from-indigo-400 dark:via-violet-400 dark:to-fuchsia-400 bg-clip-text text-transparent">any file in seconds.</span>
+      </h1>
+      <p class="mt-4 text-sm sm:text-base text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto">
+        Fast, private PDF, Image, and Developer utilities running directly inside your browser — zero uploads, zero wait queues, zero watermarks.
+      </p>
+    </section>
 
-      <!-- TAB 3 (Mobile) / Right Column (Desktop): LIVE PAPER PREVIEW -->
-      <section id="panelPreview" class="mobile-tab-panel lg:col-span-7 flex flex-col gap-3">
-        <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
-          <div class="flex items-center gap-2">
-            <i data-lucide="eye" class="w-4 h-4 text-indigo-600"></i>
-            <span class="text-sm font-bold text-slate-800">Live HTML Preview</span>
-            <span id="previewMetaPill" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
-              A4 (210 × 297 mm)
-            </span>
-          </div>
-
-          <button id="downloadPdfBtnMain" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
-            <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
-            <span id="exportMainLabel">Save / Share PDF</span>
-          </button>
+    <!-- Bento / 3-Column Tool Grid -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
+      <div id="toolGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="emptySearchState" class="hidden py-16 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 mx-auto flex items-center justify-center text-zinc-400 mb-3">
+          <i data-lucide="search-x" class="w-5 h-5"></i>
         </div>
+        <p class="text-sm font-semibold text-zinc-800 dark:text-zinc-200">No matching tools found</p>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Try searching for PDF, HTML, HEIC, WebP, JSON, or Markdown.</p>
+      </div>
+    </section>
+  </div>
 
-        <div class="bg-slate-200/70 rounded-2xl border border-slate-300/80 p-3 sm:p-6 min-h-[500px] flex flex-col items-center justify-start overflow-x-hidden">
-          <div id="paperSheet" class="paper-sheet w-full max-w-[600px] rounded-sm overflow-hidden relative bg-white">
-            <div id="previewViewportBox" class="w-full h-full relative overflow-y-auto overflow-x-hidden bg-white">
-              <iframe id="previewFrame" title="Live HTML Preview" class="border-0 bg-white block origin-top-left"></iframe>
-            </div>
-          </div>
-          <p class="text-[11px] text-slate-500 mt-3 text-center">
-            Exact paper aspect ratio · Multi-page slicing is handled automatically on PDF export.
-          </p>
-        </div>
-      </section>
-
-    </div>
-  </main>
-
-  <!-- Mobile Bottom Navigation Bar -->
-  <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-40 bottom-nav-safe shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
-    <div class="grid grid-cols-3 h-14 max-w-md mx-auto">
-      <button type="button" data-tab="html" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-indigo-600 font-semibold text-[11px]">
-        <i data-lucide="file-code" class="w-5 h-5"></i>
-        <span>HTML</span>
-      </button>
-      <button type="button" data-tab="settings" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[11px]">
-        <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
-        <span>Page Size</span>
-      </button>
-      <button type="button" data-tab="preview" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[11px]">
-        <i data-lucide="eye" class="w-5 h-5"></i>
-        <span>Preview</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- Update Modal -->
-  <div id="updateModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-          <i data-lucide="github" class="w-5 h-5 text-indigo-600"></i>
-          App Updates
-        </h3>
-        <button id="closeUpdateModal" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
-          <i data-lucide="x" class="w-4 h-4"></i>
+  <!-- VIEW 2: ACTIVE TOOL WORKSPACE -->
+  <div id="workspaceView" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+    <!-- Workspace Top Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="backToDashboardBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-200 transition cursor-pointer shrink-0">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>Back to All Tools</span>
         </button>
+        <div class="h-5 w-px bg-zinc-200 dark:bg-zinc-800 hidden sm:block"></div>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="wsToolIconBox" class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"></div>
+          <div class="min-w-0">
+            <h2 id="wsToolTitle" class="text-base sm:text-lg font-bold text-zinc-900 dark:text-white truncate leading-tight">Tool Name</h2>
+            <p id="wsToolDesc" class="text-xs text-zinc-500 dark:text-zinc-400 truncate">Tool description</p>
+          </div>
+        </div>
       </div>
-      <div id="updateModalBody" class="text-xs text-slate-600 leading-relaxed space-y-2">
-        Checking GitHub Releases...
-      </div>
-      <div class="flex items-center justify-end gap-2 pt-2">
-        <button id="dismissUpdateBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Close</button>
-        <a id="downloadUpdateLink" href="https://github.com/mpsjayathilaka/xml-to-pdf-studio/releases/latest" target="_blank" rel="noopener noreferrer" class="hidden px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Download Latest APK</a>
-      </div>
+
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800">
+        <i data-lucide="lock" class="w-3 h-3 text-emerald-500"></i>
+        Runs locally in browser
+      </span>
     </div>
+
+    <!-- Dynamic Workspace Mount -->
+    <div id="workspaceContainer"></div>
   </div>
 
   <!-- Toast Container -->
-  <div id="toastContainer" class="fixed bottom-20 lg:bottom-5 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
-    const APP_VERSION = '2.1.0';
-    const GITHUB_REPO = 'mpsjayathilaka/xml-to-pdf-studio';
+    // Configure pdf.js worker
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
 
+    // =========================================================================
+    // 1. SHARED CONSTANTS, TOOL REGISTRY & UTILITIES
+    // =========================================================================
     const PAPER_SIZES = {
       a3:        { label: 'A3',        w: 297,   h: 420 },
       a4:        { label: 'A4',        w: 210,   h: 297 },
@@ -377,22 +235,395 @@
       executive: { label: 'Executive', w: 184.1, h: 266.7 }
     };
 
-    const SAMPLES = {
-      invoice: `<!DOCTYPE html>
+    const TOOLS = [
+      // PDF Tools
+      {
+        id: 'html-to-pdf',
+        category: 'pdf',
+        title: 'HTML to PDF',
+        desc: 'Convert HTML/CSS files or code to A4, B5, Letter & custom PDFs with Smart Auto-Fit.',
+        icon: 'file-code',
+        badge: 'Popular',
+        colorClass: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
+        keywords: 'html css webpage invoice resume a4 b5 pdf'
+      },
+      {
+        id: 'img-to-pdf',
+        category: 'pdf',
+        title: 'Image to PDF',
+        desc: 'Combine JPG, PNG, or WebP images into a PDF with drag-to-reorder pages.',
+        icon: 'images',
+        colorClass: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
+        keywords: 'jpg png image photo pictures pdf reorder'
+      },
+      {
+        id: 'pdf-merge',
+        category: 'pdf',
+        title: 'PDF Merge',
+        desc: 'Join multiple PDF documents into one file in any order you choose.',
+        icon: 'file-plus-2',
+        colorClass: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20',
+        keywords: 'merge combine join pdf documents'
+      },
+      {
+        id: 'pdf-split',
+        category: 'pdf',
+        title: 'PDF Split',
+        desc: 'Extract specific page ranges (e.g. 1-3, 5) into a clean new PDF.',
+        icon: 'scissors',
+        colorClass: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20',
+        keywords: 'split extract pages range cut pdf'
+      },
+      {
+        id: 'pdf-compress',
+        category: 'pdf',
+        title: 'PDF Compress',
+        desc: 'Reduce PDF file size locally with selectable quality levels and size comparison.',
+        icon: 'minimize-2',
+        colorClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+        keywords: 'compress shrink optimize smaller size pdf'
+      },
+      // Image Tools
+      {
+        id: 'heic-to-jpg',
+        category: 'image',
+        title: 'HEIC to JPG',
+        desc: 'Convert Apple iPhone HEIC/HEIF photos into universally compatible JPGs.',
+        icon: 'smartphone',
+        colorClass: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20',
+        keywords: 'heic heif iphone apple photo jpg jpeg'
+      },
+      {
+        id: 'webp-converter',
+        category: 'image',
+        title: 'WebP ↔ JPG / PNG',
+        desc: 'Convert WebP to JPG/PNG or optimize JPG/PNG images into lightweight WebP.',
+        icon: 'repeat',
+        colorClass: 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20',
+        keywords: 'webp jpg png format convert image'
+      },
+      {
+        id: 'image-compress',
+        category: 'image',
+        title: 'Image Compressor & Resizer',
+        desc: 'Shrink image file size and resize dimensions with before/after size preview.',
+        icon: 'sliders',
+        colorClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+        keywords: 'compress resize optimize image jpg png webp smaller'
+      },
+      // Data & Dev Tools
+      {
+        id: 'json-csv',
+        category: 'data',
+        title: 'JSON ↔ CSV Converter',
+        desc: 'Convert structured JSON arrays to CSV spreadsheets and CSV back to JSON.',
+        icon: 'table-2',
+        colorClass: 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20',
+        keywords: 'json csv spreadsheet excel data dev parser'
+      },
+      {
+        id: 'md-converter',
+        category: 'data',
+        title: 'Markdown to PDF / HTML',
+        desc: 'Write or upload Markdown with live preview and export to clean PDF or HTML.',
+        icon: 'file-text',
+        colorClass: 'bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400 border-fuchsia-500/20',
+        keywords: 'markdown md pdf html docs readme convert'
+      }
+    ];
+
+    const appState = {
+      theme: 'light',
+      activeCategory: 'all',
+      searchQuery: '',
+      activeToolId: null
+    };
+
+    const Utils = {
+      formatBytes(bytes) {
+        if (!bytes || bytes <= 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+      },
+      escapeHtml(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      },
+      async downloadBlob(blob, filename) {
+        try {
+          if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+            const Plugins = window.Capacitor.Plugins || {};
+            if (Plugins.Filesystem && Plugins.Share) {
+              const dataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+              });
+              const base64Data = String(dataUrl).split(',')[1];
+              const saved = await Plugins.Filesystem.writeFile({
+                path: filename,
+                data: base64Data,
+                directory: 'CACHE'
+              });
+              await Plugins.Share.share({
+                title: filename,
+                text: 'Converted with FileForge',
+                url: saved.uri,
+                dialogTitle: 'Save or Share File'
+              });
+              return;
+            }
+          }
+        } catch (err) {
+          console.error('Native share fallback:', err);
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      },
+      copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard', 'info')).catch(() => Utils.fallbackCopy(text));
+        } else {
+          Utils.fallbackCopy(text);
+        }
+      },
+      fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast('Copied to clipboard', 'info'); } catch { showToast('Copy failed', 'error'); }
+        ta.remove();
+      },
+      readAsArrayBuffer(file) {
+        return new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = () => reject(new Error('Failed to read file'));
+          r.readAsArrayBuffer(file);
+        });
+      },
+      readAsDataURL(file) {
+        return new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = () => reject(new Error('Failed to read file'));
+          r.readAsDataURL(file);
+        });
+      },
+      readAsText(file) {
+        return new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = () => reject(new Error('Failed to read file'));
+          r.readAsText(file);
+        });
+      },
+      loadImage(src) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('Could not decode image'));
+          img.src = src;
+        });
+      },
+      parsePageRange(rangeStr, maxPages) {
+        const pages = new Set();
+        const parts = String(rangeStr || '').split(',').map(s => s.trim()).filter(Boolean);
+        for (const part of parts) {
+          if (part.includes('-')) {
+            const [aStr, bStr] = part.split('-').map(s => s.trim());
+            const a = parseInt(aStr, 10);
+            const b = parseInt(bStr, 10);
+            if (isNaN(a) || isNaN(b)) continue;
+            const start = Math.max(1, Math.min(a, b));
+            const end = Math.min(maxPages, Math.max(a, b));
+            for (let p = start; p <= end; p++) pages.add(p);
+          } else {
+            const p = parseInt(part, 10);
+            if (!isNaN(p) && p >= 1 && p <= maxPages) pages.add(p);
+          }
+        }
+        return Array.from(pages).sort((x, y) => x - y);
+      }
+    };
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const style = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+        ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900'
+        : 'bg-emerald-600 text-white';
+      toast.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 ${style}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 3000);
+    }
+
+    function wireDropzone(zoneEl, inputEl, onFiles) {
+      zoneEl.addEventListener('click', () => inputEl.click());
+      inputEl.addEventListener('change', e => {
+        if (e.target.files && e.target.files.length) {
+          onFiles(Array.from(e.target.files));
+          inputEl.value = '';
+        }
+      });
+      zoneEl.addEventListener('dragover', e => { e.preventDefault(); zoneEl.classList.add('dropzone-active'); });
+      zoneEl.addEventListener('dragleave', () => zoneEl.classList.remove('dropzone-active'));
+      zoneEl.addEventListener('drop', e => {
+        e.preventDefault();
+        zoneEl.classList.remove('dropzone-active');
+        if (e.dataTransfer.files && e.dataTransfer.files.length) {
+          onFiles(Array.from(e.dataTransfer.files));
+        }
+      });
+    }
+
+    function setProgress(barWrap, barFill, barLabel, pct, text) {
+      barWrap.classList.remove('hidden');
+      barFill.style.width = `${Math.max(4, Math.min(100, pct))}%`;
+      if (barLabel && text) barLabel.textContent = text;
+    }
+
+    // =========================================================================
+    // 2. THEME, NAVIGATION & DASHBOARD RENDERING
+    // =========================================================================
+    function applyTheme(theme) {
+      appState.theme = theme;
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+      const icon = document.getElementById('themeIcon');
+      if (icon) {
+        icon.setAttribute('data-lucide', theme === 'dark' ? 'sun' : 'moon');
+        if (window.lucide) lucide.createIcons();
+      }
+      try { localStorage.setItem('fileforge_theme', theme); } catch {}
+    }
+
+    function renderCategoryPills() {
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        const active = btn.dataset.cat === appState.activeCategory;
+        btn.className = active
+          ? 'cat-pill px-3.5 py-1.5 rounded-lg text-xs font-semibold transition shrink-0 cursor-pointer bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-xs'
+          : 'cat-pill px-3.5 py-1.5 rounded-lg text-xs font-semibold transition shrink-0 cursor-pointer text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-800';
+      });
+    }
+
+    function renderToolGrid() {
+      const grid = document.getElementById('toolGrid');
+      const empty = document.getElementById('emptySearchState');
+      const countLbl = document.getElementById('visibleCountLabel');
+      const q = appState.searchQuery.trim().toLowerCase();
+
+      const filtered = TOOLS.filter(t => {
+        const catOk = appState.activeCategory === 'all' || t.category === appState.activeCategory;
+        if (!catOk) return false;
+        if (!q) return true;
+        return (t.title + ' ' + t.desc + ' ' + t.keywords).toLowerCase().includes(q);
+      });
+
+      countLbl.textContent = `Showing ${filtered.length} tool${filtered.length === 1 ? '' : 's'}`;
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.map(tool => `
+        <button type="button" data-tool-id="${tool.id}" class="tool-card group text-left p-5 rounded-2xl bg-white dark:bg-zinc-900/90 border border-zinc-200/90 dark:border-zinc-800 hover:border-indigo-500/50 dark:hover:border-indigo-500/50 shadow-xs hover:shadow-md hover:shadow-indigo-500/5 flex flex-col gap-3.5 cursor-pointer">
+          <div class="flex items-start justify-between gap-2 w-full">
+            <div class="w-11 h-11 rounded-xl border ${tool.colorClass} flex items-center justify-center shrink-0">
+              <i data-lucide="${tool.icon}" class="w-5 h-5"></i>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${tool.badge ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">${tool.badge}</span>` : ''}
+              <i data-lucide="arrow-up-right" class="w-4 h-4 text-zinc-300 dark:text-zinc-600 group-hover:text-indigo-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition"></i>
+            </div>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-zinc-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">${tool.title}</h3>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">${tool.desc}</p>
+          </div>
+        </button>
+      `).join('');
+
+      grid.querySelectorAll('[data-tool-id]').forEach(card => {
+        card.addEventListener('click', () => openTool(card.dataset.toolId));
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openDashboard() {
+      appState.activeToolId = null;
+      document.getElementById('workspaceView').classList.add('hidden');
+      document.getElementById('dashboardView').classList.remove('hidden');
+      document.getElementById('navSubBar').classList.remove('hidden');
+      document.getElementById('workspaceContainer').innerHTML = '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openTool(toolId) {
+      const tool = TOOLS.find(t => t.id === toolId);
+      if (!tool) return;
+      appState.activeToolId = toolId;
+
+      document.getElementById('dashboardView').classList.add('hidden');
+      document.getElementById('navSubBar').classList.add('hidden');
+      document.getElementById('workspaceView').classList.remove('hidden');
+
+      const iconBox = document.getElementById('wsToolIconBox');
+      iconBox.className = `w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${tool.colorClass}`;
+      iconBox.innerHTML = `<i data-lucide="${tool.icon}" class="w-4 h-4"></i>`;
+      document.getElementById('wsToolTitle').textContent = tool.title;
+      document.getElementById('wsToolDesc').textContent = tool.desc;
+
+      const mount = document.getElementById('workspaceContainer');
+      mount.innerHTML = '';
+
+      const moduleFn = ToolModules[toolId];
+      if (moduleFn) moduleFn(mount);
+      if (window.lucide) lucide.createIcons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 3. MODULAR TOOL IMPLEMENTATIONS (100% CLIENT-SIDE)
+    // =========================================================================
+    const ToolModules = {};
+
+    // -------------------------------------------------------------------------
+    // TOOL 1: HTML TO PDF (Integrated Existing Smart Auto-Fit Studio)
+    // -------------------------------------------------------------------------
+    ToolModules['html-to-pdf'] = function mountHtmlToPdf(container) {
+      const SAMPLE_INVOICE = `<!DOCTYPE html>
 <html>
 <head>
   <title>Invoice INV-2026-0842</title>
   <style>
-    body { font-family: Arial, sans-serif; color: #1e293b; margin: 0; padding: 24px; line-height: 1.5; }
+    body { font-family: Arial, sans-serif; color: #1e293b; margin: 0; padding: 32px; line-height: 1.55; }
     .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #4f46e5; padding-bottom: 16px; margin-bottom: 24px; }
-    .brand { font-size: 22px; font-weight: 700; color: #4f46e5; }
-    .badge { background: #eef2ff; color: #4f46e5; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .brand { font-size: 24px; font-weight: 700; color: #4f46e5; }
+    .badge { background: #eef2ff; color: #4f46e5; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
     .grid { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 24px; font-size: 13px; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 13px; }
-    th { background: #4f46e5; color: #fff; text-align: left; padding: 10px; }
-    td { border-bottom: 1px solid #e2e8f0; padding: 10px; }
+    th { background: #4f46e5; color: #fff; text-align: left; padding: 10px 12px; }
+    td { border-bottom: 1px solid #e2e8f0; padding: 10px 12px; }
     .num { text-align: right; }
-    .total-box { margin-left: auto; width: 240px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; font-size: 13px; }
+    .total-box { margin-left: auto; width: 250px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; font-size: 13px; }
     .total-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
     .grand { font-size: 16px; font-weight: 700; color: #4f46e5; border-top: 1px solid #cbd5e1; padding-top: 8px; margin-top: 8px; }
   </style>
@@ -401,7 +632,7 @@
   <div class="header">
     <div>
       <div class="brand">Ceylon Digital Studio</div>
-      <div style="font-size:12px; color:#64748b;">42 Galle Road, Moratuwa, Sri Lanka · billing@ceylondigital.lk</div>
+      <div style="font-size:12px; color:#64748b;">42 Galle Road, Moratuwa · billing@ceylondigital.lk</div>
     </div>
     <div style="text-align:right;">
       <span class="badge">INVOICE #INV-2026-0842</span>
@@ -409,643 +640,1491 @@
     </div>
   </div>
   <div class="grid">
-    <div>
-      <strong>Bill To:</strong><br/>
-      Lanka Horizon Media<br/>
-      Attn: Nimal Perera<br/>
-      18 Union Place, Colombo 02
-    </div>
-    <div style="text-align:right;">
-      <strong>Payment Terms:</strong> Net 14 Days<br/>
-      <strong>Currency:</strong> LKR<br/>
-      <strong>Reference:</strong> PO-9941
-    </div>
+    <div><strong>Bill To:</strong><br/>Aerial View PVT LTD<br/>Colombo, Sri Lanka</div>
+    <div style="text-align:right;"><strong>Terms:</strong> Net 14 Days<br/><strong>Currency:</strong> LKR</div>
   </div>
   <table>
-    <thead>
-      <tr>
-        <th>Description</th>
-        <th class="num">Qty</th>
-        <th class="num">Unit Price</th>
-        <th class="num">Total</th>
-      </tr>
-    </thead>
+    <thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Unit Price</th><th class="num">Total</th></tr></thead>
     <tbody>
-      <tr>
-        <td>4K Commercial Video Editing &amp; Color Grading</td>
-        <td class="num">2</td>
-        <td class="num">45,000.00</td>
-        <td class="num">90,000.00</td>
-      </tr>
-      <tr>
-        <td>Custom Motion Graphics &amp; Lower Thirds Pack</td>
-        <td class="num">1</td>
-        <td class="num">28,500.00</td>
-        <td class="num">28,500.00</td>
-      </tr>
-      <tr>
-        <td>Broadcast Audio Mastering &amp; Cleanup</td>
-        <td class="num">3</td>
-        <td class="num">8,500.00</td>
-        <td class="num">25,500.00</td>
-      </tr>
+      <tr><td>4K Commercial Video Editing &amp; Color Grading</td><td class="num">2</td><td class="num">45,000.00</td><td class="num">90,000.00</td></tr>
+      <tr><td>Custom Motion Graphics &amp; Lower Thirds Pack</td><td class="num">1</td><td class="num">28,500.00</td><td class="num">28,500.00</td></tr>
     </tbody>
   </table>
   <div class="total-box">
-    <div class="total-row"><span>Subtotal</span><span>144,000.00</span></div>
-    <div class="total-row"><span>Discount</span><span>-4,000.00</span></div>
-    <div class="total-row grand"><span>Grand Total</span><span>LKR 140,000.00</span></div>
+    <div class="total-row"><span>Subtotal</span><span>118,500.00</span></div>
+    <div class="total-row grand"><span>Grand Total</span><span>LKR 118,500.00</span></div>
   </div>
 </body>
-</html>`,
+</html>`;
 
-      resume: `<!DOCTYPE html>
-<html>
-<head>
-  <title>Resume - Kasun Bandara</title>
-  <style>
-    body { font-family: Arial, sans-serif; color: #0f172a; margin: 0; padding: 28px; line-height: 1.55; }
-    .top { border-bottom: 2px solid #0f172a; padding-bottom: 14px; margin-bottom: 18px; }
-    h1 { margin: 0; font-size: 24px; letter-spacing: -0.5px; }
-    .role { color: #4f46e5; font-weight: 700; font-size: 14px; margin-top: 2px; }
-    .contact { font-size: 12px; color: #475569; margin-top: 6px; }
-    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #4f46e5; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin: 18px 0 10px; }
-    .item { margin-bottom: 12px; font-size: 13px; }
-    .item-head { display: flex; justify-content: space-between; font-weight: 700; }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
-  </style>
-</head>
-<body>
-  <div class="top">
-    <h1>Kasun Bandara</h1>
-    <div class="role">Senior Video Editor &amp; Post-Production Specialist</div>
-    <div class="contact">Colombo, Sri Lanka · kasun@example.com · +94 77 123 4567</div>
-  </div>
-  <h2>Profile</h2>
-  <p style="font-size:13px; margin:0;">Detail-driven video editor with 6+ years of experience cutting broadcast news, brand commercials, and documentary stories in Adobe Premiere Pro, After Effects, and DaVinci Resolve.</p>
-  <h2>Experience</h2>
-  <div class="item">
-    <div class="item-head"><span>Lead Video Editor — Horizon Broadcast</span><span>2023 – Present</span></div>
-    <div style="color:#475569; font-size:12px;">Delivered daily news packages, multi-cam interviews, and color-graded feature segments under tight broadcast deadlines.</div>
-  </div>
-  <div class="item">
-    <div class="item-head"><span>Video Editor &amp; Colorist — Studio Lanka</span><span>2020 – 2023</span></div>
-    <div style="color:#475569; font-size:12px;">Produced 120+ commercial reels and music videos with custom motion graphics and broadcast audio mastering.</div>
-  </div>
-  <h2>Core Tools</h2>
-  <div class="chips">
-    <span class="chip">Premiere Pro</span>
-    <span class="chip">DaVinci Resolve</span>
-    <span class="chip">After Effects</span>
-    <span class="chip">Photoshop</span>
-    <span class="chip">Audition</span>
-  </div>
-</body>
-</html>`,
-
-      report: `<!DOCTYPE html>
-<html>
-<head>
-  <title>Quarterly Production Report</title>
-  <style>
-    body { font-family: Arial, sans-serif; color: #1e293b; margin: 0; padding: 24px; line-height: 1.6; }
-    .banner { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; padding: 20px 24px; border-radius: 12px; margin-bottom: 20px; }
-    .kpis { display: flex; gap: 12px; margin-bottom: 20px; }
-    .kpi { flex: 1; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center; }
-    .kpi-val { font-size: 20px; font-weight: 700; color: #4f46e5; }
-    .kpi-lbl { font-size: 11px; color: #64748b; text-transform: uppercase; }
-    h3 { font-size: 15px; margin: 16px 0 8px; color: #0f172a; }
-    p, li { font-size: 13px; color: #334155; }
-  </style>
-</head>
-<body>
-  <div class="banner">
-    <div style="font-size:11px; text-transform:uppercase; opacity:0.85;">Q4 Summary · 2026</div>
-    <h1 style="margin:4px 0 0; font-size:22px;">Production &amp; Delivery Report</h1>
-  </div>
-  <div class="kpis">
-    <div class="kpi"><div class="kpi-val">48</div><div class="kpi-lbl">Projects Delivered</div></div>
-    <div class="kpi"><div class="kpi-val">99.2%</div><div class="kpi-lbl">On-Time Rate</div></div>
-    <div class="kpi"><div class="kpi-val">4.9/5</div><div class="kpi-lbl">Client Rating</div></div>
-  </div>
-  <h3>Key Highlights</h3>
-  <ul>
-    <li>Automated multi-camera edit prep reduced turnaround time by 42%.</li>
-    <li>Standardized Rec.709 color pipeline across all commercial deliverables.</li>
-    <li>Launched mobile HTML-to-PDF client billing sheets in A4 and B5 formats.</li>
-  </ul>
-</body>
-</html>`
-    };
-
-    const state = {
-      htmlText: SAMPLES.invoice,
-      fileName: 'invoice-sample.html',
-      customOutName: '',
-      pageSize: 'a4',
-      customWidth: 180,
-      customHeight: 250,
-      orientation: 'portrait',
-      margin: 6,
-      viewportWidth: 860,
-      quality: 2,
-      showPageNums: false,
-      fitOnePage: false,
-      activeMobileTab: 'html',
-      isExporting: false
-    };
-
-    const dom = {
-      dropzone: document.getElementById('dropzone'),
-      fileInput: document.getElementById('fileInput'),
-      browseFileBtn: document.getElementById('browseFileBtn'),
-      fileStatusText: document.getElementById('fileStatusText'),
-      htmlEditor: document.getElementById('htmlEditor'),
-      statusBadge: document.getElementById('statusBadge'),
-      htmlStats: document.getElementById('htmlStats'),
-      htmlSizeStats: document.getElementById('htmlSizeStats'),
-      sampleSelect: document.getElementById('sampleSelect'),
-      copyHtmlBtn: document.getElementById('copyHtmlBtn'),
-      clearHtmlBtn: document.getElementById('clearHtmlBtn'),
-      pageSizeSelect: document.getElementById('pageSizeSelect'),
-      quickSizePills: document.querySelectorAll('.size-pill'),
-      customSizeRow: document.getElementById('customSizeRow'),
-      customWidth: document.getElementById('customWidth'),
-      customHeight: document.getElementById('customHeight'),
-      orientPortrait: document.getElementById('orientPortrait'),
-      orientLandscape: document.getElementById('orientLandscape'),
-      marginRange: document.getElementById('marginRange'),
-      marginValueLabel: document.getElementById('marginValueLabel'),
-      fileNameInput: document.getElementById('fileNameInput'),
-      viewportWidthSelect: document.getElementById('viewportWidthSelect'),
-      previewViewportBox: document.getElementById('previewViewportBox'),
-      qualitySelect: document.getElementById('qualitySelect'),
-      showPageNumsCheck: document.getElementById('showPageNumsCheck'),
-      fitOnePageCheck: document.getElementById('fitOnePageCheck'),
-      resetSettingsBtn: document.getElementById('resetSettingsBtn'),
-      headerSizeBadge: document.getElementById('headerSizeBadge'),
-      previewMetaPill: document.getElementById('previewMetaPill'),
-      paperSheet: document.getElementById('paperSheet'),
-      previewFrame: document.getElementById('previewFrame'),
-      downloadPdfBtnTop: document.getElementById('downloadPdfBtnTop'),
-      downloadPdfBtnMain: document.getElementById('downloadPdfBtnMain'),
-      exportTopLabel: document.getElementById('exportTopLabel'),
-      exportMainLabel: document.getElementById('exportMainLabel'),
-      toastContainer: document.getElementById('toastContainer'),
-      mobileNavBtns: document.querySelectorAll('.mobile-nav-btn'),
-      panelHtml: document.getElementById('panelHtml'),
-      panelSettings: document.getElementById('panelSettings'),
-      panelPreview: document.getElementById('panelPreview'),
-      checkUpdateBtn: document.getElementById('checkUpdateBtn'),
-      updateModal: document.getElementById('updateModal'),
-      updateModalBody: document.getElementById('updateModalBody'),
-      closeUpdateModal: document.getElementById('closeUpdateModal'),
-      dismissUpdateBtn: document.getElementById('dismissUpdateBtn'),
-      downloadUpdateLink: document.getElementById('downloadUpdateLink')
-    };
-
-    function showToast(message, type = 'success') {
-      const toast = document.createElement('div');
-      const colors = type === 'error'
-        ? 'bg-rose-600 text-white'
-        : type === 'info'
-        ? 'bg-slate-800 text-white'
-        : 'bg-emerald-600 text-white';
-      toast.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 ${colors}`;
-      toast.textContent = message;
-      dom.toastContainer.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => toast.remove(), 260);
-      }, 2800);
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function switchMobileTab(tab) {
-      state.activeMobileTab = tab;
-      dom.panelHtml.classList.toggle('mobile-active', tab === 'html');
-      dom.panelSettings.classList.toggle('mobile-active', tab === 'settings');
-      dom.panelPreview.classList.toggle('mobile-active', tab === 'preview');
-
-      dom.mobileNavBtns.forEach(btn => {
-        const active = btn.dataset.tab === tab;
-        btn.className = active
-          ? 'mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-indigo-600 font-semibold text-[11px]'
-          : 'mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[11px]';
-      });
-    }
-
-    function getActiveDimensions() {
-      let baseW, baseH, label;
-      if (state.pageSize === 'custom') {
-        baseW = Math.max(50, Math.min(1200, Number(state.customWidth) || 180));
-        baseH = Math.max(50, Math.min(1200, Number(state.customHeight) || 250));
-        label = 'Custom';
-      } else {
-        const spec = PAPER_SIZES[state.pageSize] || PAPER_SIZES.a4;
-        baseW = spec.w;
-        baseH = spec.h;
-        label = spec.label;
-      }
-      if (state.orientation === 'landscape') {
-        return { w: Math.max(baseW, baseH), h: Math.min(baseW, baseH), label };
-      }
-      return { w: Math.min(baseW, baseH), h: Math.max(baseW, baseH), label };
-    }
-
-    function updateStats() {
-      const lines = state.htmlText ? state.htmlText.split(/\r?\n/).length : 0;
-      const bytes = new Blob([state.htmlText]).size;
-      dom.htmlStats.textContent = `${lines} lines`;
-      dom.htmlSizeStats.textContent = bytes >= 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${bytes} B`;
-
-      const hasContent = state.htmlText.trim().length > 0;
-      dom.statusBadge.className = hasContent
-        ? 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200'
-        : 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
-      dom.statusBadge.innerHTML = hasContent
-        ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Ready'
-        : '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Empty';
-    }
-
-    function syncControlsUI() {
-      const dims = getActiveDimensions();
-      const orientText = state.orientation === 'portrait' ? 'Portrait' : 'Landscape';
-      dom.headerSizeBadge.textContent = `${dims.label} · ${Number(dims.w.toFixed(1))} × ${Number(dims.h.toFixed(1))} mm · ${orientText}`;
-      dom.previewMetaPill.textContent = `${dims.label} (${Number(dims.w.toFixed(1))} × ${Number(dims.h.toFixed(1))} mm)`;
-
-      dom.pageSizeSelect.value = state.pageSize;
-      dom.customSizeRow.classList.toggle('hidden', state.pageSize !== 'custom');
-      dom.marginValueLabel.textContent = `${state.margin} mm`;
-
-      dom.quickSizePills.forEach(btn => {
-        const active = btn.dataset.size === state.pageSize;
-        btn.className = active
-          ? 'size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border bg-indigo-600 text-white border-indigo-600 shadow-sm transition'
-          : 'size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border bg-white text-slate-600 border-slate-200 hover:border-indigo-300 transition';
-      });
-
-      const activeOrient = 'flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition';
-      const idleOrient = 'flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
-      dom.orientPortrait.className = state.orientation === 'portrait' ? activeOrient : idleOrient;
-      dom.orientLandscape.className = state.orientation === 'landscape' ? activeOrient : idleOrient;
-    }
-
-    let previewTimer = null;
-    function schedulePreview() {
-      clearTimeout(previewTimer);
-      previewTimer = setTimeout(renderPreview, 120);
-    }
-
-    function applyPreviewScale() {
-      const dims = getActiveDimensions();
-      const boxW = dom.previewViewportBox.clientWidth || 540;
-      const boxH = dom.previewViewportBox.clientHeight || 760;
-      const contentWmm = Math.max(20, dims.w - state.margin * 2);
-      const nativePx = Math.round(contentWmm * 3.7795275591);
-      const targetW = state.viewportWidth > 0 ? state.viewportWidth : nativePx;
-      const scale = boxW / targetW;
-
-      dom.previewFrame.style.width = `${targetW}px`;
-      dom.previewFrame.style.transform = `scale(${scale})`;
-      dom.previewFrame.style.transformOrigin = 'top left';
-
-      // Auto-adjust iframe height to match full document height
-      let docH = Math.round(boxH / scale);
-      try {
-        const doc = dom.previewFrame.contentDocument;
-        if (doc && doc.body) {
-          const measured = Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight);
-          if (measured > 100) docH = Math.max(docH, measured + 24);
-        }
-      } catch (e) {}
-      dom.previewFrame.style.height = `${docH}px`;
-    }
-
-    function renderPreview() {
-      const dims = getActiveDimensions();
-      dom.paperSheet.style.aspectRatio = `${dims.w} / ${dims.h}`;
-      dom.paperSheet.style.maxWidth = state.orientation === 'landscape' ? '680px' : '580px';
-      const padPct = Math.max(0, Math.min(14, (state.margin / dims.w) * 100));
-      dom.paperSheet.style.padding = `${padPct.toFixed(1)}%`;
-
-      const html = state.htmlText.trim();
-      const docContent = html || `<!DOCTYPE html><html><body style="font-family:Inter,sans-serif;display:flex;align-items:center;justify-content:center;height:90vh;color:#94a3b8;text-align:center;"><div><p style="font-weight:600;color:#475569;margin:0;">Empty HTML</p><p style="font-size:12px;margin-top:4px;">Paste HTML or open an .html file to preview.</p></div></body></html>`;
-
-      dom.previewFrame.onload = () => applyPreviewScale();
-      dom.previewFrame.srcdoc = docContent;
-      requestAnimationFrame(() => applyPreviewScale());
-    }
-
-    // --- Real Multi-Page HTML to PDF Export (html2canvas + jsPDF) ---
-    async function generatePDF() {
-      if (state.isExporting) return;
-      if (!state.htmlText.trim()) {
-        showToast('Please paste HTML or upload an .html file first.', 'error');
-        return;
-      }
-      if (!window.jspdf || !window.jspdf.jsPDF || !window.html2canvas) {
-        showToast('PDF libraries are still loading. Try again in a moment.', 'error');
-        return;
-      }
-
-      state.isExporting = true;
-      dom.exportTopLabel.textContent = 'Building...';
-      dom.exportMainLabel.textContent = 'Building PDF...';
-
-      let renderFrame = null;
-      try {
-        const { jsPDF } = window.jspdf;
-        const dims = getActiveDimensions();
-        const margin = state.margin;
-        const footerH = state.showPageNums ? 7 : 0;
-        const contentWmm = Math.max(20, dims.w - margin * 2);
-        const contentHmm = Math.max(20, dims.h - margin * 2 - footerH);
-
-        // Use Smart Auto-Fit virtual width (e.g. 860px) so layouts never get squeezed on B5/A5
-        const MM_TO_PX = 3.7795275591;
-        const nativeWidthPx = Math.round(contentWmm * MM_TO_PX);
-        const renderWidthPx = state.viewportWidth > 0 ? state.viewportWidth : nativeWidthPx;
-
-        // Create hidden offscreen iframe sized to exact paper content width
-        renderFrame = document.createElement('iframe');
-        renderFrame.style.position = 'fixed';
-        renderFrame.style.left = '-10000px';
-        renderFrame.style.top = '0';
-        renderFrame.style.width = `${renderWidthPx}px`;
-        renderFrame.style.height = '1200px';
-        renderFrame.style.border = '0';
-        renderFrame.style.background = '#ffffff';
-        document.body.appendChild(renderFrame);
-
-        const iframeDoc = renderFrame.contentDocument || renderFrame.contentWindow.document;
-        iframeDoc.open();
-        iframeDoc.write(state.htmlText);
-        iframeDoc.close();
-
-        // Wait for layout & any images
-        await new Promise(resolve => setTimeout(resolve, 250));
-
-        const targetEl = iframeDoc.body || iframeDoc.documentElement;
-        const fullHeightPx = Math.max(targetEl.scrollHeight, targetEl.offsetHeight, 100);
-        renderFrame.style.height = `${fullHeightPx + 40}px`;
-
-        const canvas = await window.html2canvas(targetEl, {
-          scale: state.quality,
-          useCORS: true,
-          allowTaint: true,
-          backgroundColor: '#ffffff',
-          width: renderWidthPx,
-          height: fullHeightPx,
-          windowWidth: renderWidthPx,
-          windowHeight: fullHeightPx
-        });
-
-        const doc = new jsPDF({
-          orientation: state.orientation,
-          unit: 'mm',
-          format: [dims.w, dims.h],
-          compress: true
-        });
-
-        const imgWmm = contentWmm;
-        const imgHmm = (canvas.height / canvas.width) * imgWmm;
-
-        if (state.fitOnePage) {
-          let drawW = contentWmm;
-          let drawH = imgHmm;
-          if (drawH > contentHmm) {
-            const ratio = contentHmm / drawH;
-            drawH = contentHmm;
-            drawW = drawW * ratio;
-          }
-          const offsetX = margin + (contentWmm - drawW) / 2;
-          doc.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', offsetX, margin, drawW, drawH, undefined, 'FAST');
-        } else {
-          // Clean multi-page slicing
-          const pageSliceHeightPx = Math.floor((contentHmm / imgWmm) * canvas.width);
-          let yOffsetPx = 0;
-          let pageIdx = 0;
-
-          while (yOffsetPx < canvas.height) {
-            if (pageIdx > 0) {
-              doc.addPage([dims.w, dims.h], state.orientation);
-            }
-            const sliceH = Math.min(pageSliceHeightPx, canvas.height - yOffsetPx);
-            const sliceCanvas = document.createElement('canvas');
-            sliceCanvas.width = canvas.width;
-            sliceCanvas.height = sliceH;
-            const ctx = sliceCanvas.getContext('2d');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
-            ctx.drawImage(canvas, 0, yOffsetPx, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
-
-            const sliceHmm = (sliceH / canvas.width) * imgWmm;
-            doc.addImage(sliceCanvas.toDataURL('image/jpeg', 0.95), 'JPEG', margin, margin, imgWmm, sliceHmm, undefined, 'FAST');
-
-            yOffsetPx += sliceH;
-            pageIdx += 1;
-          }
-        }
-
-        // Optional Page Numbers
-        if (state.showPageNums) {
-          const totalPages = doc.internal.getNumberOfPages();
-          for (let i = 1; i <= totalPages; i++) {
-            doc.setPage(i);
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(8);
-            doc.setTextColor(148, 163, 184);
-            doc.text(`${dims.label} · HTML to PDF Studio`, margin, dims.h - Math.max(3, margin * 0.4));
-            doc.text(`Page ${i} of ${totalPages}`, dims.w - margin, dims.h - Math.max(3, margin * 0.4), { align: 'right' });
-          }
-        }
-
-        const titleMatch = state.htmlText.match(/<title[^>]*>([^<]+)<\/title>/i);
-        const rawBase = state.customOutName.trim() || (titleMatch ? titleMatch[1].trim() : '') || state.fileName.replace(/\.html?$/i, '') || 'document';
-        const safeBase = rawBase.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'document';
-        const outName = `${safeBase}-${dims.label.toLowerCase().replace(/\s+/g, '')}.pdf`;
-
-        // Native Capacitor Android Save & Share
-        if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
-          const Plugins = window.Capacitor.Plugins || {};
-          if (Plugins.Filesystem && Plugins.Share) {
-            const dataUri = doc.output('datauristring');
-            const base64Data = dataUri.split(',')[1];
-            const saved = await Plugins.Filesystem.writeFile({
-              path: outName,
-              data: base64Data,
-              directory: 'CACHE'
-            });
-            await Plugins.Share.share({
-              title: outName,
-              text: `Converted PDF (${dims.label})`,
-              url: saved.uri,
-              dialogTitle: 'Save or Share PDF'
-            });
-            showToast(`PDF ready: ${outName}`);
-            return;
-          }
-        }
-
-        doc.save(outName);
-        showToast(`PDF downloaded: ${outName}`);
-      } catch (err) {
-        console.error(err);
-        showToast('Export failed: ' + (err.message || 'Unknown error'), 'error');
-      } finally {
-        if (renderFrame) renderFrame.remove();
-        state.isExporting = false;
-        dom.exportTopLabel.textContent = 'Export PDF';
-        dom.exportMainLabel.textContent = 'Save / Share PDF';
-      }
-    }
-
-    // --- GitHub Release Update Checker ---
-    async function checkGitHubUpdates() {
-      dom.updateModal.classList.remove('hidden');
-      dom.downloadUpdateLink.classList.add('hidden');
-      dom.updateModalBody.innerHTML = `<p>Current version: <strong>v${APP_VERSION}</strong></p><p class="text-slate-500">Checking GitHub (${GITHUB_REPO}) for newer APK builds...</p>`;
-      try {
-        const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
-        if (!res.ok) throw new Error('No published release found.');
-        const data = await res.json();
-        const latestTag = data.tag_name || 'Latest';
-        const apkAsset = (data.assets || []).find(a => a.name && a.name.endsWith('.apk'));
-        const dlUrl = apkAsset ? apkAsset.browser_download_url : data.html_url;
-        dom.updateModalBody.innerHTML = `
-          <p>Current version: <strong>v${APP_VERSION}</strong></p>
-          <p>Latest on GitHub: <strong class="text-indigo-600">${escapeHtml(latestTag)}</strong></p>
-          <p class="text-slate-500">Tap below to download and install the latest Android APK build.</p>
-        `;
-        dom.downloadUpdateLink.href = dlUrl;
-        dom.downloadUpdateLink.classList.remove('hidden');
-      } catch (err) {
-        dom.updateModalBody.innerHTML = `
-          <p>Current version: <strong>v${APP_VERSION}</strong></p>
-          <p class="text-slate-500">Could not check GitHub releases (${escapeHtml(err.message)}).</p>
-        `;
-      }
-    }
-
-    function handleFile(file) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        state.htmlText = String(e.target.result || '');
-        state.fileName = file.name;
-        dom.htmlEditor.value = state.htmlText;
-        dom.fileStatusText.textContent = `Loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
-        updateStats();
-        renderPreview();
-        showToast(`Loaded ${file.name}`, 'info');
+      const st = {
+        htmlText: SAMPLE_INVOICE,
+        fileName: 'invoice-sample.html',
+        pageSize: 'a4',
+        customW: 180,
+        customH: 250,
+        orientation: 'portrait',
+        margin: 6,
+        viewportWidth: 860,
+        quality: 2,
+        fitOnePage: false,
+        showPageNums: false,
+        lastBlob: null,
+        lastOutName: ''
       };
-      reader.onerror = () => showToast('Could not read the selected file.', 'error');
-      reader.readAsText(file);
-    }
 
-    // --- Event Listeners ---
-    dom.mobileNavBtns.forEach(btn => btn.addEventListener('click', () => switchMobileTab(btn.dataset.tab)));
-    dom.browseFileBtn.addEventListener('click', e => { e.stopPropagation(); dom.fileInput.click(); });
-    dom.dropzone.addEventListener('click', () => dom.fileInput.click());
-    dom.fileInput.addEventListener('change', e => {
-      if (e.target.files && e.target.files[0]) { handleFile(e.target.files[0]); e.target.value = ''; }
-    });
-    dom.dropzone.addEventListener('dragover', e => { e.preventDefault(); dom.dropzone.classList.add('dropzone-active'); });
-    dom.dropzone.addEventListener('dragleave', () => dom.dropzone.classList.remove('dropzone-active'));
-    dom.dropzone.addEventListener('drop', e => {
-      e.preventDefault();
-      dom.dropzone.classList.remove('dropzone-active');
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
-    });
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-5 flex flex-col gap-4">
+            <!-- Upload Dropzone -->
+            <div id="h2pDrop" class="p-4 rounded-2xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-indigo-500 transition cursor-pointer flex items-center gap-3.5">
+              <input id="h2pFile" type="file" accept=".html,.htm,text/html" class="hidden" />
+              <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-zinc-900 dark:text-white">Drop .HTML file or click to browse</p>
+                <p id="h2pFileMeta" class="text-xs text-zinc-500 dark:text-zinc-400 truncate mt-0.5">Sample invoice loaded · Supports inline CSS</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">.HTML</span>
+            </div>
 
-    dom.htmlEditor.addEventListener('input', () => {
-      state.htmlText = dom.htmlEditor.value;
-      updateStats();
-      schedulePreview();
-    });
+            <!-- HTML Editor -->
+            <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
+              <div class="px-3.5 py-2 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between bg-zinc-50 dark:bg-zinc-900/60">
+                <span class="text-xs font-semibold text-zinc-600 dark:text-zinc-300">HTML Source</span>
+                <div class="flex items-center gap-1.5">
+                  <button id="h2pClear" type="button" class="px-2 py-1 rounded-lg text-[11px] font-medium text-zinc-500 hover:text-rose-600 hover:bg-rose-500/10 transition cursor-pointer">Clear</button>
+                </div>
+              </div>
+              <textarea id="h2pEditor" rows="10" spellcheck="false" class="w-full p-3.5 font-mono text-xs bg-white dark:bg-zinc-950 text-zinc-800 dark:text-zinc-200 focus:outline-none resize-y"></textarea>
+            </div>
 
-    dom.sampleSelect.addEventListener('change', () => {
-      const key = dom.sampleSelect.value;
-      if (SAMPLES[key]) {
-        state.htmlText = SAMPLES[key];
-        state.fileName = `${key}-template.html`;
-        dom.htmlEditor.value = state.htmlText;
-        dom.fileStatusText.textContent = `Template loaded: ${state.fileName}`;
-        updateStats();
-        renderPreview();
-        showToast(`Loaded ${key} template`, 'info');
+            <!-- Settings -->
+            <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 space-y-3.5">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="h2pSize" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">Paper Size</label>
+                  <select id="h2pSize" class="w-full text-xs rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-2.5 py-2 text-zinc-900 dark:text-zinc-100">
+                    <option value="a4" selected>A4 (210 × 297 mm)</option>
+                    <option value="b5">B5 (176 × 250 mm)</option>
+                    <option value="a5">A5 (148 × 210 mm)</option>
+                    <option value="a3">A3 (297 × 420 mm)</option>
+                    <option value="b4">B4 (250 × 353 mm)</option>
+                    <option value="letter">US Letter</option>
+                    <option value="legal">US Legal</option>
+                    <option value="custom">Custom (mm)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="h2pOrient" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">Orientation</label>
+                  <select id="h2pOrient" class="w-full text-xs rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-2.5 py-2 text-zinc-900 dark:text-zinc-100">
+                    <option value="portrait" selected>Portrait</option>
+                    <option value="landscape">Landscape</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="h2pCustomRow" class="hidden grid grid-cols-2 gap-3">
+                <div>
+                  <label for="h2pCustomW" class="block text-[11px] font-medium text-zinc-500 mb-1">Width (mm)</label>
+                  <input id="h2pCustomW" type="number" value="180" min="50" max="1200" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-2.5 py-1.5" />
+                </div>
+                <div>
+                  <label for="h2pCustomH" class="block text-[11px] font-medium text-zinc-500 mb-1">Height (mm)</label>
+                  <input id="h2pCustomH" type="number" value="250" min="50" max="1200" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-2.5 py-1.5" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="h2pScale" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">Layout Scale</label>
+                  <select id="h2pScale" class="w-full text-xs rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-2.5 py-2 text-zinc-900 dark:text-zinc-100">
+                    <option value="860" selected>Smart Auto-Fit (860px)</option>
+                    <option value="1024">Wide Desktop (1024px)</option>
+                    <option value="720">Compact (720px)</option>
+                    <option value="0">Native Paper Width</option>
+                  </select>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <label for="h2pMargin" class="text-xs font-semibold text-zinc-600 dark:text-zinc-300">Margin</label>
+                    <span id="h2pMarginLbl" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">6 mm</span>
+                  </div>
+                  <input id="h2pMargin" type="range" min="0" max="28" value="6" class="w-full accent-indigo-600 mt-1.5" />
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <label class="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-300 cursor-pointer">
+                  <input id="h2pFitOne" type="checkbox" class="rounded accent-indigo-600" />
+                  <span>Fit to 1 Page</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-300 cursor-pointer">
+                  <input id="h2pPageNums" type="checkbox" class="rounded accent-indigo-600" />
+                  <span>Page Numbers</span>
+                </label>
+              </div>
+
+              <!-- Progress & Primary CTA -->
+              <div id="h2pProgWrap" class="hidden space-y-1.5">
+                <div class="h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+                  <div id="h2pProgBar" class="h-full bg-indigo-600 transition-all duration-300" style="width:10%"></div>
+                </div>
+                <p id="h2pProgText" class="text-[11px] text-zinc-500">Rendering PDF...</p>
+              </div>
+
+              <div class="flex items-center gap-2 pt-1">
+                <button id="h2pConvertBtn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i>
+                  <span>Convert Now</span>
+                </button>
+                <button id="h2pDownloadBtn" type="button" class="hidden flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                  <span>Download PDF</span>
+                </button>
+                <button id="h2pResetBtn" type="button" class="hidden py-2.5 px-3.5 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer">
+                  Convert Another
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Live Paper Preview -->
+          <div class="lg:col-span-7 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-200/70 dark:bg-zinc-900/70 p-4 sm:p-6 flex flex-col items-center">
+            <div class="w-full flex items-center justify-between mb-3">
+              <span class="text-xs font-bold text-zinc-700 dark:text-zinc-300">Live Scaled Preview</span>
+              <span id="h2pDimBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 border border-zinc-200 dark:border-zinc-700">A4 · 210 × 297 mm</span>
+            </div>
+            <div id="h2pPaper" class="paper-sheet w-full max-w-[560px] rounded-sm overflow-hidden relative">
+              <div id="h2pViewport" class="w-full h-full overflow-y-auto overflow-x-hidden bg-white">
+                <iframe id="h2pFrame" title="HTML Preview" class="border-0 bg-white block origin-top-left"></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const el = id => container.querySelector('#' + id);
+      el('h2pEditor').value = st.htmlText;
+
+      function getDims() {
+        const spec = st.pageSize === 'custom'
+          ? { label: 'Custom', w: Math.max(50, Number(st.customW) || 180), h: Math.max(50, Number(st.customH) || 250) }
+          : (PAPER_SIZES[st.pageSize] || PAPER_SIZES.a4);
+        return st.orientation === 'landscape'
+          ? { label: spec.label, w: Math.max(spec.w, spec.h), h: Math.min(spec.w, spec.h) }
+          : { label: spec.label, w: Math.min(spec.w, spec.h), h: Math.max(spec.w, spec.h) };
       }
-    });
 
-    dom.copyHtmlBtn.addEventListener('click', () => {
-      if (!state.htmlText) return;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(state.htmlText).then(() => showToast('HTML copied', 'info')).catch(() => fallbackCopy(state.htmlText));
-      } else fallbackCopy(state.htmlText);
-    });
-    function fallbackCopy(text) {
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); showToast('HTML copied', 'info'); } catch (e) { showToast('Copy failed', 'error'); }
-      ta.remove();
-    }
+      function scaleFrame() {
+        const dims = getDims();
+        const vp = el('h2pViewport');
+        const fr = el('h2pFrame');
+        if (!vp || !fr) return;
+        const boxW = vp.clientWidth || 500;
+        const boxH = vp.clientHeight || 700;
+        const nativePx = Math.round(Math.max(20, dims.w - st.margin * 2) * 3.7795275591);
+        const targetW = st.viewportWidth > 0 ? st.viewportWidth : nativePx;
+        const s = boxW / targetW;
+        fr.style.width = targetW + 'px';
+        fr.style.transform = `scale(${s})`;
+        let h = Math.round(boxH / s);
+        try {
+          const d = fr.contentDocument;
+          if (d && d.body) h = Math.max(h, d.body.scrollHeight + 24);
+        } catch {}
+        fr.style.height = h + 'px';
+      }
 
-    dom.clearHtmlBtn.addEventListener('click', () => {
-      state.htmlText = ''; state.fileName = 'untitled.html'; dom.htmlEditor.value = '';
-      dom.fileStatusText.textContent = 'Editor cleared';
-      updateStats(); renderPreview();
-    });
+      function renderPrev() {
+        const dims = getDims();
+        el('h2pDimBadge').textContent = `${dims.label} · ${Number(dims.w.toFixed(0))} × ${Number(dims.h.toFixed(0))} mm`;
+        el('h2pPaper').style.aspectRatio = `${dims.w} / ${dims.h}`;
+        el('h2pPaper').style.padding = `${Math.min(12, (st.margin / dims.w) * 100).toFixed(1)}%`;
+        const fr = el('h2pFrame');
+        fr.onload = scaleFrame;
+        fr.srcdoc = st.htmlText.trim() || '<html><body style="font-family:Inter,sans-serif;padding:40px;color:#94a3b8;text-align:center;">Paste HTML or upload an .html file</body></html>';
+        requestAnimationFrame(scaleFrame);
+      }
 
-    dom.pageSizeSelect.addEventListener('change', () => { state.pageSize = dom.pageSizeSelect.value; syncControlsUI(); renderPreview(); });
-    dom.quickSizePills.forEach(btn => btn.addEventListener('click', () => { state.pageSize = btn.dataset.size; syncControlsUI(); renderPreview(); }));
-    dom.customWidth.addEventListener('input', () => { state.customWidth = Number(dom.customWidth.value) || 180; syncControlsUI(); renderPreview(); });
-    dom.customHeight.addEventListener('input', () => { state.customHeight = Number(dom.customHeight.value) || 250; syncControlsUI(); renderPreview(); });
-    dom.orientPortrait.addEventListener('click', () => { state.orientation = 'portrait'; syncControlsUI(); renderPreview(); });
-    dom.orientLandscape.addEventListener('click', () => { state.orientation = 'landscape'; syncControlsUI(); renderPreview(); });
-    dom.marginRange.addEventListener('input', () => { state.margin = Number(dom.marginRange.value); syncControlsUI(); renderPreview(); });
-    dom.fileNameInput.addEventListener('input', () => { state.customOutName = dom.fileNameInput.value; });
-    dom.viewportWidthSelect.addEventListener('change', () => { state.viewportWidth = Number(dom.viewportWidthSelect.value) || 0; renderPreview(); });
-    dom.qualitySelect.addEventListener('change', () => { state.quality = Number(dom.qualitySelect.value) || 2; });
-    window.addEventListener('resize', () => applyPreviewScale());
-    dom.showPageNumsCheck.addEventListener('change', () => { state.showPageNums = dom.showPageNumsCheck.checked; });
-    dom.fitOnePageCheck.addEventListener('change', () => { state.fitOnePage = dom.fitOnePageCheck.checked; });
+      wireDropzone(el('h2pDrop'), el('h2pFile'), async files => {
+        const f = files[0];
+        if (!/\.html?$/i.test(f.name) && f.type !== 'text/html') {
+          showToast('Please select a valid .html or .htm file', 'error');
+          return;
+        }
+        st.htmlText = await Utils.readAsText(f);
+        st.fileName = f.name;
+        el('h2pEditor').value = st.htmlText;
+        el('h2pFileMeta').textContent = `${f.name} (${Utils.formatBytes(f.size)})`;
+        renderPrev();
+        showToast(`Loaded ${f.name}`, 'info');
+      });
 
-    dom.resetSettingsBtn.addEventListener('click', () => {
-      state.pageSize = 'a4'; state.customWidth = 180; state.customHeight = 250; state.orientation = 'portrait';
-      state.margin = 6; state.viewportWidth = 860; state.customOutName = ''; state.quality = 2; state.showPageNums = false; state.fitOnePage = false;
-      dom.customWidth.value = 180; dom.customHeight.value = 250; dom.marginRange.value = 6;
-      dom.viewportWidthSelect.value = '860';
-      dom.fileNameInput.value = ''; dom.qualitySelect.value = '2';
-      dom.showPageNumsCheck.checked = false; dom.fitOnePageCheck.checked = false;
-      syncControlsUI(); renderPreview(); showToast('Reset to A4 defaults', 'info');
-    });
+      el('h2pEditor').addEventListener('input', () => { st.htmlText = el('h2pEditor').value; renderPrev(); });
+      el('h2pClear').addEventListener('click', () => { st.htmlText = ''; el('h2pEditor').value = ''; renderPrev(); });
+      el('h2pSize').addEventListener('change', () => {
+        st.pageSize = el('h2pSize').value;
+        el('h2pCustomRow').classList.toggle('hidden', st.pageSize !== 'custom');
+        renderPrev();
+      });
+      el('h2pCustomW').addEventListener('input', () => { st.customW = el('h2pCustomW').value; renderPrev(); });
+      el('h2pCustomH').addEventListener('input', () => { st.customH = el('h2pCustomH').value; renderPrev(); });
+      el('h2pOrient').addEventListener('change', () => { st.orientation = el('h2pOrient').value; renderPrev(); });
+      el('h2pScale').addEventListener('change', () => { st.viewportWidth = Number(el('h2pScale').value); renderPrev(); });
+      el('h2pMargin').addEventListener('input', () => {
+        st.margin = Number(el('h2pMargin').value);
+        el('h2pMarginLbl').textContent = st.margin + ' mm';
+        renderPrev();
+      });
+      el('h2pFitOne').addEventListener('change', () => { st.fitOnePage = el('h2pFitOne').checked; });
+      el('h2pPageNums').addEventListener('change', () => { st.showPageNums = el('h2pPageNums').checked; });
 
-    dom.downloadPdfBtnTop.addEventListener('click', generatePDF);
-    dom.downloadPdfBtnMain.addEventListener('click', generatePDF);
-    dom.checkUpdateBtn.addEventListener('click', checkGitHubUpdates);
-    dom.closeUpdateModal.addEventListener('click', () => dom.updateModal.classList.add('hidden'));
-    dom.dismissUpdateBtn.addEventListener('click', () => dom.updateModal.classList.add('hidden'));
+      el('h2pConvertBtn').addEventListener('click', async () => {
+        if (!st.htmlText.trim()) return showToast('Please provide HTML content first', 'error');
+        let offFrame = null;
+        try {
+          setProgress(el('h2pProgWrap'), el('h2pProgBar'), el('h2pProgText'), 25, 'Preparing HTML layout...');
+          const dims = getDims();
+          const footerH = st.showPageNums ? 7 : 0;
+          const contentWmm = Math.max(20, dims.w - st.margin * 2);
+          const contentHmm = Math.max(20, dims.h - st.margin * 2 - footerH);
+          const nativePx = Math.round(contentWmm * 3.7795275591);
+          const renderW = st.viewportWidth > 0 ? st.viewportWidth : nativePx;
 
+          offFrame = document.createElement('iframe');
+          offFrame.style.cssText = `position:fixed;left:-10000px;top:0;width:${renderW}px;height:1200px;border:0;background:#fff;`;
+          document.body.appendChild(offFrame);
+          const idoc = offFrame.contentDocument;
+          idoc.open(); idoc.write(st.htmlText); idoc.close();
+          await new Promise(r => setTimeout(r, 220));
+
+          setProgress(el('h2pProgWrap'), el('h2pProgBar'), el('h2pProgText'), 60, 'Capturing high-DPI canvas...');
+          const target = idoc.body || idoc.documentElement;
+          const fullH = Math.max(target.scrollHeight, target.offsetHeight, 100);
+          offFrame.style.height = (fullH + 30) + 'px';
+
+          const canvas = await window.html2canvas(target, { scale: st.quality, useCORS: true, allowTaint: true, backgroundColor: '#ffffff', width: renderW, height: fullH, windowWidth: renderW, windowHeight: fullH });
+          setProgress(el('h2pProgWrap'), el('h2pProgBar'), el('h2pProgText'), 85, 'Building PDF pages...');
+
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ orientation: st.orientation, unit: 'mm', format: [dims.w, dims.h], compress: true });
+          const imgHmm = (canvas.height / canvas.width) * contentWmm;
+
+          if (st.fitOnePage) {
+            let drawW = contentWmm, drawH = imgHmm;
+            if (drawH > contentHmm) { const r = contentHmm / drawH; drawH = contentHmm; drawW *= r; }
+            doc.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', st.margin + (contentWmm - drawW) / 2, st.margin, drawW, drawH, undefined, 'FAST');
+          } else {
+            const slicePx = Math.floor((contentHmm / contentWmm) * canvas.width);
+            let yOff = 0, p = 0;
+            while (yOff < canvas.height) {
+              if (p > 0) doc.addPage([dims.w, dims.h], st.orientation);
+              const sH = Math.min(slicePx, canvas.height - yOff);
+              const sc = document.createElement('canvas');
+              sc.width = canvas.width; sc.height = sH;
+              const ctx = sc.getContext('2d');
+              ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, sc.width, sc.height);
+              ctx.drawImage(canvas, 0, yOff, canvas.width, sH, 0, 0, canvas.width, sH);
+              doc.addImage(sc.toDataURL('image/jpeg', 0.95), 'JPEG', st.margin, st.margin, contentWmm, (sH / canvas.width) * contentWmm, undefined, 'FAST');
+              yOff += sH; p++;
+            }
+          }
+
+          if (st.showPageNums) {
+            const total = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= total; i++) {
+              doc.setPage(i); doc.setFontSize(8); doc.setTextColor(148, 163, 184);
+              doc.text(`Page ${i} of ${total}`, dims.w - st.margin, dims.h - Math.max(3, st.margin * 0.4), { align: 'right' });
+            }
+          }
+
+          st.lastBlob = doc.output('blob');
+          const base = st.fileName.replace(/\.html?$/i, '').replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase() || 'document';
+          st.lastOutName = `${base}-${dims.label.toLowerCase().replace(/\s+/g, '')}.pdf`;
+
+          setProgress(el('h2pProgWrap'), el('h2pProgBar'), el('h2pProgText'), 100, `Ready! (${Utils.formatBytes(st.lastBlob.size)})`);
+          el('h2pConvertBtn').classList.add('hidden');
+          el('h2pDownloadBtn').classList.remove('hidden');
+          el('h2pResetBtn').classList.remove('hidden');
+          showToast('PDF converted successfully!');
+        } catch (err) {
+          showToast('Conversion error: ' + err.message, 'error');
+        } finally {
+          if (offFrame) offFrame.remove();
+        }
+      });
+
+      el('h2pDownloadBtn').addEventListener('click', () => {
+        if (st.lastBlob) Utils.downloadBlob(st.lastBlob, st.lastOutName);
+      });
+
+      el('h2pResetBtn').addEventListener('click', () => {
+        st.lastBlob = null;
+        el('h2pProgWrap').classList.add('hidden');
+        el('h2pDownloadBtn').classList.add('hidden');
+        el('h2pResetBtn').classList.add('hidden');
+        el('h2pConvertBtn').classList.remove('hidden');
+      });
+
+      renderPrev();
+    };
+
+    // -------------------------------------------------------------------------
+    // TOOL 2: IMAGE TO PDF (with Drag-to-Reorder Pages)
+    // -------------------------------------------------------------------------
+    ToolModules['img-to-pdf'] = function mountImgToPdf(container) {
+      let items = []; // { id, file, url }
+      let lastBlob = null;
+      let dragIdx = null;
+
+      container.innerHTML = `
+        <div class="max-w-4xl mx-auto space-y-5">
+          <div id="i2pDrop" class="p-8 rounded-2xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-indigo-500 transition cursor-pointer text-center">
+            <input id="i2pFile" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden" />
+            <div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 mx-auto flex items-center justify-center mb-3">
+              <i data-lucide="images" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-bold text-zinc-900 dark:text-white">Drop JPG, PNG, or WebP images here</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Select multiple images — drag cards below to reorder PDF pages</p>
+            <div class="flex justify-center gap-1.5 mt-3">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">JPG</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">PNG</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">WEBP</span>
+            </div>
+          </div>
+
+          <div id="i2pGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+
+          <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="i2pSize" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">Page Size</label>
+                <select id="i2pSize" class="w-full text-xs rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-3 py-2">
+                  <option value="a4" selected>A4 (210 × 297 mm)</option>
+                  <option value="b5">B5 (176 × 250 mm)</option>
+                  <option value="letter">US Letter</option>
+                  <option value="fit">Fit to Image Size</option>
+                </select>
+              </div>
+              <div>
+                <label for="i2pOrient" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">Orientation</label>
+                <select id="i2pOrient" class="w-full text-xs rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-3 py-2">
+                  <option value="portrait" selected>Portrait</option>
+                  <option value="landscape">Landscape</option>
+                </select>
+              </div>
+              <div>
+                <label for="i2pMargin" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">Margin</label>
+                <select id="i2pMargin" class="w-full text-xs rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-3 py-2">
+                  <option value="0">No Margin (0 mm)</option>
+                  <option value="10" selected>Small (10 mm)</option>
+                  <option value="20">Wide (20 mm)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="i2pProgWrap" class="hidden space-y-1.5">
+              <div class="h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden"><div id="i2pProgBar" class="h-full bg-indigo-600 transition-all" style="width:10%"></div></div>
+              <p id="i2pProgText" class="text-[11px] text-zinc-500">Creating PDF...</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="i2pConvert" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer">Convert Now</button>
+              <button id="i2pDownload" type="button" class="hidden flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition cursor-pointer">Download PDF</button>
+              <button id="i2pReset" type="button" class="hidden py-2.5 px-4 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer">Convert Another</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const el = id => container.querySelector('#' + id);
+
+      function renderCards() {
+        const grid = el('i2pGrid');
+        if (!items.length) { grid.innerHTML = ''; return; }
+        grid.innerHTML = items.map((it, idx) => `
+          <div draggable="true" data-idx="${idx}" class="i2p-card group relative rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-2 cursor-grab active:cursor-grabbing transition">
+            <div class="aspect-[3/4] rounded-lg overflow-hidden bg-zinc-100 dark:bg-zinc-950 mb-2 flex items-center justify-center">
+              <img src="${it.url}" alt="${Utils.escapeHtml(it.file.name)}" class="max-w-full max-h-full object-contain" />
+            </div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">Page ${idx + 1}</span>
+              <div class="flex items-center gap-0.5">
+                <button type="button" data-move="${idx}:-1" class="p-1 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 text-xs" title="Move left">&larr;</button>
+                <button type="button" data-move="${idx}:1" class="p-1 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 text-xs" title="Move right">&rarr;</button>
+                <button type="button" data-del="${idx}" class="p-1 rounded hover:bg-rose-500/10 text-rose-500 text-xs" title="Remove">&times;</button>
+              </div>
+            </div>
+            <p class="text-[10px] text-zinc-500 truncate mt-0.5">${Utils.escapeHtml(it.file.name)}</p>
+          </div>
+        `).join('');
+
+        grid.querySelectorAll('.i2p-card').forEach(card => {
+          const i = Number(card.dataset.idx);
+          card.addEventListener('dragstart', () => { dragIdx = i; card.style.opacity = '0.5'; });
+          card.addEventListener('dragend', () => { card.style.opacity = '1'; grid.querySelectorAll('.i2p-card').forEach(c => c.classList.remove('drag-item-over')); });
+          card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('drag-item-over'); });
+          card.addEventListener('dragleave', () => card.classList.remove('drag-item-over'));
+          card.addEventListener('drop', e => {
+            e.preventDefault();
+            if (dragIdx !== null && dragIdx !== i) {
+              const moved = items.splice(dragIdx, 1)[0];
+              items.splice(i, 0, moved);
+              renderCards();
+            }
+          });
+        });
+
+        grid.querySelectorAll('[data-move]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const [idx, dir] = btn.dataset.move.split(':').map(Number);
+            const target = idx + dir;
+            if (target >= 0 && target < items.length) {
+              const tmp = items[idx]; items[idx] = items[target]; items[target] = tmp;
+              renderCards();
+            }
+          });
+        });
+
+        grid.querySelectorAll('[data-del]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            items.splice(Number(btn.dataset.del), 1);
+            renderCards();
+          });
+        });
+      }
+
+      wireDropzone(el('i2pDrop'), el('i2pFile'), async files => {
+        const valid = files.filter(f => f.type.startsWith('image/'));
+        if (!valid.length) return showToast('Please select JPG, PNG, or WebP images', 'error');
+        for (const f of valid) {
+          const url = await Utils.readAsDataURL(f);
+          items.push({ id: Math.random().toString(36).slice(2), file: f, url });
+        }
+        renderCards();
+        showToast(`Added ${valid.length} image${valid.length > 1 ? 's' : ''}`, 'info');
+      });
+
+      el('i2pConvert').addEventListener('click', async () => {
+        if (!items.length) return showToast('Upload at least one image first', 'error');
+        try {
+          setProgress(el('i2pProgWrap'), el('i2pProgBar'), el('i2pProgText'), 15, 'Initializing PDF...');
+          const pdfDoc = await window.PDFLib.PDFDocument.create();
+          const sizeKey = el('i2pSize').value;
+          const orient = el('i2pOrient').value;
+          const marginPt = Number(el('i2pMargin').value) * 2.83465;
+
+          for (let i = 0; i < items.length; i++) {
+            setProgress(el('i2pProgWrap'), el('i2pProgBar'), el('i2pProgText'), 20 + Math.round(((i + 1) / items.length) * 70), `Embedding image ${i + 1} of ${items.length}...`);
+            const imgObj = await Utils.loadImage(items[i].url);
+            // Normalize any image (including WebP) via canvas to JPEG/PNG bytes
+            const c = document.createElement('canvas');
+            c.width = imgObj.naturalWidth; c.height = imgObj.naturalHeight;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(imgObj, 0, 0);
+            const jpgBytes = await new Promise(res => c.toBlob(b => b.arrayBuffer().then(res), 'image/jpeg', 0.92));
+            const embedded = await pdfDoc.embedJpg(jpgBytes);
+
+            let pageW, pageH;
+            if (sizeKey === 'fit') {
+              pageW = imgObj.naturalWidth * 0.75;
+              pageH = imgObj.naturalHeight * 0.75;
+            } else {
+              const spec = PAPER_SIZES[sizeKey] || PAPER_SIZES.a4;
+              const wPt = spec.w * 2.83465, hPt = spec.h * 2.83465;
+              pageW = orient === 'landscape' ? Math.max(wPt, hPt) : Math.min(wPt, hPt);
+              pageH = orient === 'landscape' ? Math.min(wPt, hPt) : Math.max(wPt, hPt);
+            }
+
+            const page = pdfDoc.addPage([pageW, pageH]);
+            const availW = Math.max(20, pageW - marginPt * 2);
+            const availH = Math.max(20, pageH - marginPt * 2);
+            const scale = Math.min(availW / embedded.width, availH / embedded.height);
+            const drawW = embedded.width * scale;
+            const drawH = embedded.height * scale;
+            page.drawImage(embedded, {
+              x: (pageW - drawW) / 2,
+              y: (pageH - drawH) / 2,
+              width: drawW,
+              height: drawH
+            });
+          }
+
+          const pdfBytes = await pdfDoc.save();
+          lastBlob = new Blob([pdfBytes], { type: 'application/pdf' });
+          setProgress(el('i2pProgWrap'), el('i2pProgBar'), el('i2pProgText'), 100, `Done! ${items.length} pages · ${Utils.formatBytes(lastBlob.size)}`);
+          el('i2pConvert').classList.add('hidden');
+          el('i2pDownload').classList.remove('hidden');
+          el('i2pReset').classList.remove('hidden');
+          showToast('Images combined into PDF!');
+        } catch (err) {
+          showToast('Error: ' + err.message, 'error');
+        }
+      });
+
+      el('i2pDownload').addEventListener('click', () => {
+        if (lastBlob) Utils.downloadBlob(lastBlob, 'images-to-pdf.pdf');
+      });
+      el('i2pReset').addEventListener('click', () => {
+        items = []; lastBlob = null; renderCards();
+        el('i2pProgWrap').classList.add('hidden');
+        el('i2pDownload').classList.add('hidden');
+        el('i2pReset').classList.add('hidden');
+        el('i2pConvert').classList.remove('hidden');
+      });
+    };
+
+    // -------------------------------------------------------------------------
+    // TOOL 3: PDF MERGE
+    // -------------------------------------------------------------------------
+    ToolModules['pdf-merge'] = function mountPdfMerge(container) {
+      let pdfFiles = []; // { file, bytes, pages }
+      let lastBlob = null;
+
+      container.innerHTML = `
+        <div class="max-w-3xl mx-auto space-y-5">
+          <div id="pmDrop" class="p-8 rounded-2xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-indigo-500 transition cursor-pointer text-center">
+            <input id="pmFile" type="file" accept="application/pdf,.pdf" multiple class="hidden" />
+            <div class="w-12 h-12 rounded-2xl bg-red-500/10 text-red-600 dark:text-red-400 mx-auto flex items-center justify-center mb-3">
+              <i data-lucide="file-plus-2" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-bold text-zinc-900 dark:text-white">Drop multiple PDF files to merge</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Reorder files below before combining them into a single PDF</p>
+          </div>
+
+          <div id="pmList" class="space-y-2"></div>
+
+          <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
+            <div id="pmProgWrap" class="hidden space-y-1.5">
+              <div class="h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden"><div id="pmProgBar" class="h-full bg-indigo-600 transition-all" style="width:10%"></div></div>
+              <p id="pmProgText" class="text-[11px] text-zinc-500">Merging PDFs...</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="pmConvert" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer">Convert Now (Merge PDFs)</button>
+              <button id="pmDownload" type="button" class="hidden flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition cursor-pointer">Download Merged PDF</button>
+              <button id="pmReset" type="button" class="hidden py-2.5 px-4 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer">Convert Another</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const el = id => container.querySelector('#' + id);
+
+      function renderList() {
+        const list = el('pmList');
+        if (!pdfFiles.length) { list.innerHTML = ''; return; }
+        list.innerHTML = pdfFiles.map((item, idx) => `
+          <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-7 h-7 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-zinc-900 dark:text-white truncate">${Utils.escapeHtml(item.file.name)}</p>
+                <p class="text-[11px] text-zinc-500">${item.pages} pages &bull; ${Utils.formatBytes(item.file.size)}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-mv="${idx}:-1" class="px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800">&uarr;</button>
+              <button type="button" data-mv="${idx}:1" class="px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800">&darr;</button>
+              <button type="button" data-rm="${idx}" class="px-2 py-1 rounded-lg text-xs text-rose-500 hover:bg-rose-500/10">&times;</button>
+            </div>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('click', () => {
+          const [i, d] = b.dataset.mv.split(':').map(Number);
+          if (i + d >= 0 && i + d < pdfFiles.length) {
+            const t = pdfFiles[i]; pdfFiles[i] = pdfFiles[i + d]; pdfFiles[i + d] = t;
+            renderList();
+          }
+        }));
+        list.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => {
+          pdfFiles.splice(Number(b.dataset.rm), 1); renderList();
+        }));
+      }
+
+      wireDropzone(el('pmDrop'), el('pmFile'), async files => {
+        const valid = files.filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+        if (!valid.length) return showToast('Please select valid .pdf files', 'error');
+        for (const f of valid) {
+          try {
+            const bytes = await Utils.readAsArrayBuffer(f);
+            const doc = await window.PDFLib.PDFDocument.load(bytes);
+            pdfFiles.push({ file: f, bytes, pages: doc.getPageCount() });
+          } catch {
+            showToast(`Could not read ${f.name} (may be encrypted)`, 'error');
+          }
+        }
+        renderList();
+      });
+
+      el('pmConvert').addEventListener('click', async () => {
+        if (pdfFiles.length < 2) return showToast('Add at least 2 PDF files to merge', 'error');
+        try {
+          setProgress(el('pmProgWrap'), el('pmProgBar'), el('pmProgText'), 20, 'Combining documents...');
+          const merged = await window.PDFLib.PDFDocument.create();
+          for (let i = 0; i < pdfFiles.length; i++) {
+            const src = await window.PDFLib.PDFDocument.load(pdfFiles[i].bytes);
+            const copied = await merged.copyPages(src, src.getPageIndices());
+            copied.forEach(p => merged.addPage(p));
+            setProgress(el('pmProgWrap'), el('pmProgBar'), el('pmProgText'), 25 + Math.round(((i + 1) / pdfFiles.length) * 65), `Merged ${i + 1} of ${pdfFiles.length}...`);
+          }
+          const outBytes = await merged.save();
+          lastBlob = new Blob([outBytes], { type: 'application/pdf' });
+          setProgress(el('pmProgWrap'), el('pmProgBar'), el('pmProgText'), 100, `Merged ${merged.getPageCount()} pages · ${Utils.formatBytes(lastBlob.size)}`);
+          el('pmConvert').classList.add('hidden');
+          el('pmDownload').classList.remove('hidden');
+          el('pmReset').classList.remove('hidden');
+          showToast('PDFs merged successfully!');
+        } catch (err) {
+          showToast('Merge failed: ' + err.message, 'error');
+        }
+      });
+
+      el('pmDownload').addEventListener('click', () => { if (lastBlob) Utils.downloadBlob(lastBlob, 'merged-document.pdf'); });
+      el('pmReset').addEventListener('click', () => {
+        pdfFiles = []; lastBlob = null; renderList();
+        el('pmProgWrap').classList.add('hidden');
+        el('pmDownload').classList.add('hidden');
+        el('pmReset').classList.add('hidden');
+        el('pmConvert').classList.remove('hidden');
+      });
+    };
+
+    // -------------------------------------------------------------------------
+    // TOOL 4: PDF SPLIT
+    // -------------------------------------------------------------------------
+    ToolModules['pdf-split'] = function mountPdfSplit(container) {
+      let current = null; // { file, bytes, totalPages }
+      let lastBlob = null;
+
+      container.innerHTML = `
+        <div class="max-w-3xl mx-auto space-y-5">
+          <div id="psDrop" class="p-8 rounded-2xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-indigo-500 transition cursor-pointer text-center">
+            <input id="psFile" type="file" accept="application/pdf,.pdf" class="hidden" />
+            <div class="w-12 h-12 rounded-2xl bg-orange-500/10 text-orange-600 dark:text-orange-400 mx-auto flex items-center justify-center mb-3">
+              <i data-lucide="scissors" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-bold text-zinc-900 dark:text-white">Drop a PDF file to split or extract pages</p>
+            <p id="psMeta" class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Supports any non-encrypted PDF document</p>
+          </div>
+
+          <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
+            <div>
+              <label for="psRange" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">Page Ranges to Extract</label>
+              <input id="psRange" type="text" placeholder="e.g. 1-3, 5, 7-9" class="w-full text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-3.5 py-2.5 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+              <p id="psHint" class="text-[11px] text-zinc-500 mt-1">Upload a PDF to see total available pages.</p>
+            </div>
+
+            <div id="psProgWrap" class="hidden space-y-1.5">
+              <div class="h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden"><div id="psProgBar" class="h-full bg-indigo-600 transition-all" style="width:20%"></div></div>
+              <p id="psProgText" class="text-[11px] text-zinc-500">Extracting pages...</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="psConvert" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer">Convert Now (Extract Pages)</button>
+              <button id="psDownload" type="button" class="hidden flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition cursor-pointer">Download Extracted PDF</button>
+              <button id="psReset" type="button" class="hidden py-2.5 px-4 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer">Convert Another</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const el = id => container.querySelector('#' + id);
+
+      wireDropzone(el('psDrop'), el('psFile'), async files => {
+        const f = files[0];
+        if (!f || (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name))) return showToast('Please select a valid .pdf file', 'error');
+        try {
+          const bytes = await Utils.readAsArrayBuffer(f);
+          const doc = await window.PDFLib.PDFDocument.load(bytes);
+          const count = doc.getPageCount();
+          current = { file: f, bytes, totalPages: count };
+          el('psMeta').textContent = `${f.name} · ${count} pages (${Utils.formatBytes(f.size)})`;
+          el('psHint').textContent = `This PDF has ${count} page${count > 1 ? 's' : ''}. Enter ranges between 1 and ${count}.`;
+          el('psRange').value = count > 1 ? `1-${Math.min(2, count)}` : '1';
+          showToast(`Loaded ${f.name} (${count} pages)`, 'info');
+        } catch {
+          showToast('Could not read PDF file', 'error');
+        }
+      });
+
+      el('psConvert').addEventListener('click', async () => {
+        if (!current) return showToast('Upload a PDF file first', 'error');
+        const pages = Utils.parsePageRange(el('psRange').value, current.totalPages);
+        if (!pages.length) return showToast(`Enter valid page numbers between 1 and ${current.totalPages}`, 'error');
+        try {
+          setProgress(el('psProgWrap'), el('psProgBar'), el('psProgText'), 40, `Extracting ${pages.length} page(s)...`);
+          const src = await window.PDFLib.PDFDocument.load(current.bytes);
+          const outDoc = await window.PDFLib.PDFDocument.create();
+          const copied = await outDoc.copyPages(src, pages.map(p => p - 1));
+          copied.forEach(p => outDoc.addPage(p));
+          const outBytes = await outDoc.save();
+          lastBlob = new Blob([outBytes], { type: 'application/pdf' });
+          setProgress(el('psProgWrap'), el('psProgBar'), el('psProgText'), 100, `Extracted ${pages.length} page(s) · ${Utils.formatBytes(lastBlob.size)}`);
+          el('psConvert').classList.add('hidden');
+          el('psDownload').classList.remove('hidden');
+          el('psReset').classList.remove('hidden');
+          showToast('Pages extracted cleanly!');
+        } catch (err) {
+          showToast('Split failed: ' + err.message, 'error');
+        }
+      });
+
+      el('psDownload').addEventListener('click', () => {
+        if (lastBlob && current) {
+          const base = current.file.name.replace(/\.pdf$/i, '');
+          Utils.downloadBlob(lastBlob, `${base}-split.pdf`);
+        }
+      });
+      el('psReset').addEventListener('click', () => {
+        current = null; lastBlob = null;
+        el('psMeta').textContent = 'Supports any non-encrypted PDF document';
+        el('psHint').textContent = 'Upload a PDF to see total available pages.';
+        el('psRange').value = '';
+        el('psProgWrap').classList.add('hidden');
+        el('psDownload').classList.add('hidden');
+        el('psReset').classList.add('hidden');
+        el('psConvert').classList.remove('hidden');
+      });
+    };
+
+    // -------------------------------------------------------------------------
+    // TOOL 5: PDF COMPRESS (Client-Side PDF.js + jsPDF / pdf-lib Optimizer)
+    // -------------------------------------------------------------------------
+    ToolModules['pdf-compress'] = function mountPdfCompress(container) {
+      let currentFile = null;
+      let lastBlob = null;
+
+      container.innerHTML = `
+        <div class="max-w-3xl mx-auto space-y-5">
+          <div id="pcDrop" class="p-8 rounded-2xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-indigo-500 transition cursor-pointer text-center">
+            <input id="pcFile" type="file" accept="application/pdf,.pdf" class="hidden" />
+            <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 mx-auto flex items-center justify-center mb-3">
+              <i data-lucide="minimize-2" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-bold text-zinc-900 dark:text-white">Drop a PDF file to compress</p>
+            <p id="pcMeta" class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Re-optimizes page streams and images right in your browser</p>
+          </div>
+
+          <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
+            <div>
+              <label for="pcLevel" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">Compression Strength</label>
+              <select id="pcLevel" class="w-full text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-3 py-2.5">
+                <option value="balanced" selected>Balanced (Good quality, strong reduction)</option>
+                <option value="strong">Strong (Smaller file, 72–96 DPI)</option>
+                <option value="maximum">Maximum (Smallest size for email/WhatsApp)</option>
+              </select>
+            </div>
+
+            <div id="pcStats" class="hidden grid grid-cols-3 gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-center">
+              <div><p class="text-[11px] text-zinc-500">Original</p><p id="pcBefore" class="text-sm font-bold">—</p></div>
+              <div><p class="text-[11px] text-zinc-500">Compressed</p><p id="pcAfter" class="text-sm font-bold text-emerald-600 dark:text-emerald-400">—</p></div>
+              <div><p class="text-[11px] text-zinc-500">Saved</p><p id="pcSaved" class="text-sm font-bold text-indigo-600 dark:text-indigo-400">—</p></div>
+            </div>
+
+            <div id="pcProgWrap" class="hidden space-y-1.5">
+              <div class="h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden"><div id="pcProgBar" class="h-full bg-indigo-600 transition-all" style="width:10%"></div></div>
+              <p id="pcProgText" class="text-[11px] text-zinc-500">Compressing...</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="pcConvert" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer">Convert Now (Compress PDF)</button>
+              <button id="pcDownload" type="button" class="hidden flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition cursor-pointer">Download Compressed PDF</button>
+              <button id="pcReset" type="button" class="hidden py-2.5 px-4 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer">Convert Another</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const el = id => container.querySelector('#' + id);
+
+      wireDropzone(el('pcDrop'), el('pcFile'), files => {
+        const f = files[0];
+        if (!f || (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name))) return showToast('Please select a valid .pdf file', 'error');
+        currentFile = f;
+        el('pcMeta').textContent = `${f.name} · ${Utils.formatBytes(f.size)}`;
+        showToast(`Loaded ${f.name}`, 'info');
+      });
+
+      el('pcConvert').addEventListener('click', async () => {
+        if (!currentFile) return showToast('Upload a PDF file first', 'error');
+        try {
+          setProgress(el('pcProgWrap'), el('pcProgBar'), el('pcProgText'), 10, 'Reading PDF...');
+          const ab = await Utils.readAsArrayBuffer(currentFile);
+          const preset = {
+            balanced: { scale: 1.35, jpeg: 0.72 },
+            strong:   { scale: 1.1,  jpeg: 0.55 },
+            maximum:  { scale: 0.85, jpeg: 0.40 }
+          }[el('pcLevel').value] || { scale: 1.35, jpeg: 0.72 };
+
+          let candidateBlob = null;
+          if (window.pdfjsLib) {
+            const pdf = await window.pdfjsLib.getDocument({ data: ab.slice(0) }).promise;
+            const { jsPDF } = window.jspdf;
+            let doc = null;
+
+            for (let p = 1; p <= pdf.numPages; p++) {
+              setProgress(el('pcProgWrap'), el('pcProgBar'), el('pcProgText'), 15 + Math.round((p / pdf.numPages) * 75), `Compressing page ${p} of ${pdf.numPages}...`);
+              const page = await pdf.getPage(p);
+              const vp = page.getViewport({ scale: preset.scale });
+              const c = document.createElement('canvas');
+              c.width = vp.width; c.height = vp.height;
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+              await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+              const wMm = (vp.width / preset.scale) * 0.352778;
+              const hMm = (vp.height / preset.scale) * 0.352778;
+              const orient = wMm > hMm ? 'landscape' : 'portrait';
+              if (p === 1) doc = new jsPDF({ orientation: orient, unit: 'mm', format: [wMm, hMm], compress: true });
+              else doc.addPage([wMm, hMm], orient);
+              doc.addImage(c.toDataURL('image/jpeg', preset.jpeg), 'JPEG', 0, 0, wMm, hMm, undefined, 'FAST');
+            }
+            candidateBlob = doc.output('blob');
+          }
+
+          // Also try lossless object-stream repack via pdf-lib and pick the smaller result
+          const libDoc = await window.PDFLib.PDFDocument.load(ab.slice(0));
+          const libBytes = await libDoc.save({ useObjectStreams: true });
+          const libBlob = new Blob([libBytes], { type: 'application/pdf' });
+
+          lastBlob = (!candidateBlob || libBlob.size < candidateBlob.size) ? libBlob : candidateBlob;
+          const savedPct = Math.max(0, Math.round(((currentFile.size - lastBlob.size) / currentFile.size) * 100));
+
+          el('pcBefore').textContent = Utils.formatBytes(currentFile.size);
+          el('pcAfter').textContent = Utils.formatBytes(lastBlob.size);
+          el('pcSaved').textContent = savedPct > 0 ? `-${savedPct}%` : 'Optimized';
+          el('pcStats').classList.remove('hidden');
+
+          setProgress(el('pcProgWrap'), el('pcProgBar'), el('pcProgText'), 100, 'Compression complete!');
+          el('pcConvert').classList.add('hidden');
+          el('pcDownload').classList.remove('hidden');
+          el('pcReset').classList.remove('hidden');
+          showToast('PDF compressed!');
+        } catch (err) {
+          showToast('Compression failed: ' + err.message, 'error');
+        }
+      });
+
+      el('pcDownload').addEventListener('click', () => {
+        if (lastBlob && currentFile) Utils.downloadBlob(lastBlob, currentFile.name.replace(/\.pdf$/i, '-compressed.pdf'));
+      });
+      el('pcReset').addEventListener('click', () => {
+        currentFile = null; lastBlob = null;
+        el('pcMeta').textContent = 'Re-optimizes page streams and images right in your browser';
+        el('pcStats').classList.add('hidden');
+        el('pcProgWrap').classList.add('hidden');
+        el('pcDownload').classList.add('hidden');
+        el('pcReset').classList.add('hidden');
+        el('pcConvert').classList.remove('hidden');
+      });
+    };
+
+    // -------------------------------------------------------------------------
+    // TOOL 6: HEIC TO JPG CONVERTER
+    // -------------------------------------------------------------------------
+    ToolModules['heic-to-jpg'] = function mountHeicToJpg(container) {
+      let currentFile = null;
+      let lastBlob = null;
+
+      container.innerHTML = `
+        <div class="max-w-3xl mx-auto space-y-5">
+          <div id="hcDrop" class="p-8 rounded-2xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-indigo-500 transition cursor-pointer text-center">
+            <input id="hcFile" type="file" accept=".heic,.heif,image/heic,image/heif" class="hidden" />
+            <div class="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 mx-auto flex items-center justify-center mb-3">
+              <i data-lucide="smartphone" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-bold text-zinc-900 dark:text-white">Drop Apple HEIC / HEIF photo here</p>
+            <p id="hcMeta" class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Converts iPhone photos to standard JPG locally</p>
+          </div>
+
+          <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
+            <div>
+              <div class="flex justify-between mb-1">
+                <label for="hcQuality" class="text-xs font-semibold text-zinc-600 dark:text-zinc-300">JPG Quality</label>
+                <span id="hcQualLbl" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">90%</span>
+              </div>
+              <input id="hcQuality" type="range" min="40" max="100" value="90" class="w-full accent-indigo-600" />
+            </div>
+
+            <div id="hcPreviewWrap" class="hidden rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-950 p-3 text-center">
+              <img id="hcPreviewImg" alt="Converted JPG Preview" class="max-h-72 mx-auto rounded-lg object-contain" />
+              <p id="hcSizeOut" class="text-xs text-zinc-500 mt-2"></p>
+            </div>
+
+            <div id="hcProgWrap" class="hidden space-y-1.5">
+              <div class="h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden"><div id="hcProgBar" class="h-full bg-indigo-600 transition-all" style="width:20%"></div></div>
+              <p id="hcProgText" class="text-[11px] text-zinc-500">Decoding HEIC...</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="hcConvert" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer">Convert Now</button>
+              <button id="hcDownload" type="button" class="hidden flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition cursor-pointer">Download JPG</button>
+              <button id="hcReset" type="button" class="hidden py-2.5 px-4 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer">Convert Another</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const el = id => container.querySelector('#' + id);
+      el('hcQuality').addEventListener('input', () => { el('hcQualLbl').textContent = el('hcQuality').value + '%'; });
+
+      wireDropzone(el('hcDrop'), el('hcFile'), files => {
+        const f = files[0];
+        if (!f || (!/\.hei[cf]$/i.test(f.name) && !f.type.includes('heic') && !f.type.includes('heif'))) {
+          return showToast('Please select a .heic or .heif file', 'error');
+        }
+        currentFile = f;
+        el('hcMeta').textContent = `${f.name} · ${Utils.formatBytes(f.size)}`;
+        showToast(`Loaded ${f.name}`, 'info');
+      });
+
+      el('hcConvert').addEventListener('click', async () => {
+        if (!currentFile) return showToast('Upload a HEIC file first', 'error');
+        if (!window.heic2any) return showToast('HEIC library is still loading', 'error');
+        try {
+          setProgress(el('hcProgWrap'), el('hcProgBar'), el('hcProgText'), 35, 'Converting HEIC to JPG...');
+          const q = Number(el('hcQuality').value) / 100;
+          const res = await window.heic2any({ blob: currentFile, toType: 'image/jpeg', quality: q });
+          lastBlob = Array.isArray(res) ? res[0] : res;
+          el('hcPreviewImg').src = URL.createObjectURL(lastBlob);
+          el('hcSizeOut').textContent = `Converted JPG · ${Utils.formatBytes(lastBlob.size)}`;
+          el('hcPreviewWrap').classList.remove('hidden');
+          setProgress(el('hcProgWrap'), el('hcProgBar'), el('hcProgText'), 100, 'Conversion complete!');
+          el('hcConvert').classList.add('hidden');
+          el('hcDownload').classList.remove('hidden');
+          el('hcReset').classList.remove('hidden');
+          showToast('HEIC converted to JPG!');
+        } catch (err) {
+          showToast('HEIC conversion failed: ' + (err.message || 'Unsupported HEIC variant'), 'error');
+        }
+      });
+
+      el('hcDownload').addEventListener('click', () => {
+        if (lastBlob && currentFile) Utils.downloadBlob(lastBlob, currentFile.name.replace(/\.hei[cf]$/i, '.jpg'));
+      });
+      el('hcReset').addEventListener('click', () => {
+        currentFile = null; lastBlob = null;
+        el('hcMeta').textContent = 'Converts iPhone photos to standard JPG locally';
+        el('hcPreviewWrap').classList.add('hidden');
+        el('hcProgWrap').classList.add('hidden');
+        el('hcDownload').classList.add('hidden');
+        el('hcReset').classList.add('hidden');
+        el('hcConvert').classList.remove('hidden');
+      });
+    };
+
+    // -------------------------------------------------------------------------
+    // TOOL 7: WEBP <-> JPG / PNG CONVERTER
+    // -------------------------------------------------------------------------
+    ToolModules['webp-converter'] = function mountWebpConverter(container) {
+      let currentFile = null;
+      let currentUrl = null;
+      let lastBlob = null;
+      let lastExt = 'jpg';
+
+      container.innerHTML = `
+        <div class="max-w-3xl mx-auto space-y-5">
+          <div id="wpDrop" class="p-8 rounded-2xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-indigo-500 transition cursor-pointer text-center">
+            <input id="wpFile" type="file" accept="image/webp,image/jpeg,image/png" class="hidden" />
+            <div class="w-12 h-12 rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400 mx-auto flex items-center justify-center mb-3">
+              <i data-lucide="repeat" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-bold text-zinc-900 dark:text-white">Drop WebP, JPG, or PNG image</p>
+            <p id="wpMeta" class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Instant bidirectional format conversion with quality control</p>
+          </div>
+
+          <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="wpFormat" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">Convert To Format</label>
+                <select id="wpFormat" class="w-full text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-3 py-2.5">
+                  <option value="image/jpeg">JPG (.jpg)</option>
+                  <option value="image/webp">WebP (.webp)</option>
+                  <option value="image/png">PNG (.png)</option>
+                </select>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <label for="wpQuality" class="text-xs font-semibold text-zinc-600 dark:text-zinc-300">Quality (JPG/WebP)</label>
+                  <span id="wpQualLbl" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">90%</span>
+                </div>
+                <input id="wpQuality" type="range" min="30" max="100" value="90" class="w-full accent-indigo-600 mt-2" />
+              </div>
+            </div>
+
+            <div id="wpPreviewWrap" class="hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 text-center">
+              <img id="wpPreviewImg" alt="Preview" class="max-h-64 mx-auto rounded-lg object-contain" />
+              <p id="wpStats" class="text-xs text-zinc-500 mt-2"></p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="wpConvert" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer">Convert Now</button>
+              <button id="wpDownload" type="button" class="hidden flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition cursor-pointer">Download Image</button>
+              <button id="wpReset" type="button" class="hidden py-2.5 px-4 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer">Convert Another</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const el = id => container.querySelector('#' + id);
+      el('wpQuality').addEventListener('input', () => { el('wpQualLbl').textContent = el('wpQuality').value + '%'; });
+
+      wireDropzone(el('wpDrop'), el('wpFile'), async files => {
+        const f = files[0];
+        if (!f || !f.type.startsWith('image/')) return showToast('Please select a WebP, JPG, or PNG image', 'error');
+        currentFile = f;
+        currentUrl = await Utils.readAsDataURL(f);
+        el('wpMeta').textContent = `${f.name} · ${Utils.formatBytes(f.size)}`;
+        // Auto-select a helpful target format
+        el('wpFormat').value = f.type === 'image/webp' ? 'image/jpeg' : 'image/webp';
+        el('wpPreviewImg').src = currentUrl;
+        el('wpStats').textContent = `Original: ${Utils.formatBytes(f.size)}`;
+        el('wpPreviewWrap').classList.remove('hidden');
+        showToast(`Loaded ${f.name}`, 'info');
+      });
+
+      el('wpConvert').addEventListener('click', async () => {
+        if (!currentFile || !currentUrl) return showToast('Upload an image first', 'error');
+        try {
+          const mime = el('wpFormat').value;
+          lastExt = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+          const q = Number(el('wpQuality').value) / 100;
+          const img = await Utils.loadImage(currentUrl);
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth; c.height = img.naturalHeight;
+          const ctx = c.getContext('2d');
+          if (mime === 'image/jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height); }
+          ctx.drawImage(img, 0, 0);
+          lastBlob = await new Promise(res => c.toBlob(res, mime, q));
+          el('wpPreviewImg').src = URL.createObjectURL(lastBlob);
+          el('wpStats').textContent = `${Utils.formatBytes(currentFile.size)} → ${Utils.formatBytes(lastBlob.size)} (.${lastExt.toUpperCase()})`;
+          el('wpConvert').classList.add('hidden');
+          el('wpDownload').classList.remove('hidden');
+          el('wpReset').classList.remove('hidden');
+          showToast(`Converted to .${lastExt.toUpperCase()}!`);
+        } catch (err) {
+          showToast('Conversion failed: ' + err.message, 'error');
+        }
+      });
+
+      el('wpDownload').addEventListener('click', () => {
+        if (lastBlob && currentFile) Utils.downloadBlob(lastBlob, currentFile.name.replace(/\.[^.]+$/, '') + '.' + lastExt);
+      });
+      el('wpReset').addEventListener('click', () => {
+        currentFile = null; currentUrl = null; lastBlob = null;
+        el('wpMeta').textContent = 'Instant bidirectional format conversion with quality control';
+        el('wpPreviewWrap').classList.add('hidden');
+        el('wpDownload').classList.add('hidden');
+        el('wpReset').classList.add('hidden');
+        el('wpConvert').classList.remove('hidden');
+      });
+    };
+
+    // -------------------------------------------------------------------------
+    // TOOL 8: IMAGE COMPRESSOR & RESIZER (with Before/After Size Preview)
+    // -------------------------------------------------------------------------
+    ToolModules['image-compress'] = function mountImageCompress(container) {
+      let currentFile = null;
+      let origImg = null;
+      let lastBlob = null;
+
+      container.innerHTML = `
+        <div class="max-w-3xl mx-auto space-y-5">
+          <div id="icDrop" class="p-8 rounded-2xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-indigo-500 transition cursor-pointer text-center">
+            <input id="icFile" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center mb-3">
+              <i data-lucide="sliders" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-bold text-zinc-900 dark:text-white">Drop JPG, PNG, or WebP to compress &amp; resize</p>
+            <p id="icMeta" class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Adjust quality and dimensions with instant before/after file size comparison</p>
+          </div>
+
+          <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <div class="flex justify-between mb-1">
+                  <label for="icQuality" class="text-xs font-semibold text-zinc-600 dark:text-zinc-300">Quality</label>
+                  <span id="icQualLbl" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">75%</span>
+                </div>
+                <input id="icQuality" type="range" min="10" max="100" value="75" class="w-full accent-indigo-600 mt-2" />
+              </div>
+              <div>
+                <label for="icMaxW" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">Max Width (px)</label>
+                <input id="icMaxW" type="number" min="50" max="8000" placeholder="Original" class="w-full text-xs rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-3 py-2" />
+              </div>
+              <div>
+                <label for="icFormat" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">Output Format</label>
+                <select id="icFormat" class="w-full text-xs rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-3 py-2">
+                  <option value="image/jpeg" selected>JPG (Smallest)</option>
+                  <option value="image/webp">WebP (Modern)</option>
+                  <option value="image/png">PNG (Lossless)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="icCompare" class="hidden space-y-3">
+              <div class="grid grid-cols-3 gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-center">
+                <div><p class="text-[11px] text-zinc-500">Before</p><p id="icBefore" class="text-sm font-bold">—</p></div>
+                <div><p class="text-[11px] text-zinc-500">After</p><p id="icAfter" class="text-sm font-bold text-emerald-600 dark:text-emerald-400">—</p></div>
+                <div><p class="text-[11px] text-zinc-500">Reduction</p><p id="icSaved" class="text-sm font-bold text-indigo-600 dark:text-indigo-400">—</p></div>
+              </div>
+              <div class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-950 p-3 text-center">
+                <img id="icImgPrev" alt="Compressed Preview" class="max-h-60 mx-auto rounded-lg object-contain" />
+                <p id="icDimsOut" class="text-[11px] text-zinc-500 mt-1.5"></p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="icConvert" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer">Convert Now</button>
+              <button id="icDownload" type="button" class="hidden flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition cursor-pointer">Download Compressed Image</button>
+              <button id="icReset" type="button" class="hidden py-2.5 px-4 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer">Convert Another</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const el = id => container.querySelector('#' + id);
+      el('icQuality').addEventListener('input', () => { el('icQualLbl').textContent = el('icQuality').value + '%'; });
+
+      wireDropzone(el('icDrop'), el('icFile'), async files => {
+        const f = files[0];
+        if (!f || !f.type.startsWith('image/')) return showToast('Please select a valid image file', 'error');
+        currentFile = f;
+        const url = await Utils.readAsDataURL(f);
+        origImg = await Utils.loadImage(url);
+        el('icMaxW').value = origImg.naturalWidth;
+        el('icMeta').textContent = `${f.name} · ${origImg.naturalWidth}×${origImg.naturalHeight}px · ${Utils.formatBytes(f.size)}`;
+        showToast(`Loaded ${f.name}`, 'info');
+      });
+
+      el('icConvert').addEventListener('click', async () => {
+        if (!currentFile || !origImg) return showToast('Upload an image first', 'error');
+        try {
+          const maxW = Math.max(50, Number(el('icMaxW').value) || origImg.naturalWidth);
+          const ratio = Math.min(1, maxW / origImg.naturalWidth);
+          const targetW = Math.round(origImg.naturalWidth * ratio);
+          const targetH = Math.round(origImg.naturalHeight * ratio);
+          const mime = el('icFormat').value;
+          const q = Number(el('icQuality').value) / 100;
+
+          const c = document.createElement('canvas');
+          c.width = targetW; c.height = targetH;
+          const ctx = c.getContext('2d');
+          if (mime === 'image/jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, targetW, targetH); }
+          ctx.drawImage(origImg, 0, 0, targetW, targetH);
+
+          lastBlob = await new Promise(res => c.toBlob(res, mime, q));
+          const saved = Math.round(((currentFile.size - lastBlob.size) / currentFile.size) * 100);
+          el('icBefore').textContent = Utils.formatBytes(currentFile.size);
+          el('icAfter').textContent = Utils.formatBytes(lastBlob.size);
+          el('icSaved').textContent = saved >= 0 ? `-${saved}%` : `+${Math.abs(saved)}%`;
+          el('icImgPrev').src = URL.createObjectURL(lastBlob);
+          el('icDimsOut').textContent = `Output: ${targetW} × ${targetH} px`;
+          el('icCompare').classList.remove('hidden');
+
+          el('icConvert').classList.add('hidden');
+          el('icDownload').classList.remove('hidden');
+          el('icReset').classList.remove('hidden');
+          showToast('Image compressed!');
+        } catch (err) {
+          showToast('Compression error: ' + err.message, 'error');
+        }
+      });
+
+      el('icDownload').addEventListener('click', () => {
+        if (!lastBlob || !currentFile) return;
+        const ext = el('icFormat').value === 'image/png' ? 'png' : el('icFormat').value === 'image/webp' ? 'webp' : 'jpg';
+        Utils.downloadBlob(lastBlob, currentFile.name.replace(/\.[^.]+$/, '') + `-compressed.${ext}`);
+      });
+      el('icReset').addEventListener('click', () => {
+        currentFile = null; origImg = null; lastBlob = null;
+        el('icMeta').textContent = 'Adjust quality and dimensions with instant before/after file size comparison';
+        el('icCompare').classList.add('hidden');
+        el('icDownload').classList.add('hidden');
+        el('icReset').classList.add('hidden');
+        el('icConvert').classList.remove('hidden');
+      });
+    };
+
+    // -------------------------------------------------------------------------
+    // TOOL 9: JSON <-> CSV CONVERTER (PapaParse)
+    // -------------------------------------------------------------------------
+    ToolModules['json-csv'] = function mountJsonCsv(container) {
+      let mode = 'json2csv'; // 'json2csv' | 'csv2json'
+      const SAMPLE_JSON = JSON.stringify([
+        { id: 1, name: 'Kasun Bandara', role: 'Lead Editor', city: 'Colombo' },
+        { id: 2, name: 'Dilini Fernando', role: 'Colorist', city: 'Moratuwa' },
+        { id: 3, name: 'Ruwan Silva', role: 'Sound Designer', city: 'Kandy' }
+      ], null, 2);
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex p-1 rounded-xl bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+              <button id="jcModeJ2C" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 shadow-xs transition cursor-pointer">JSON &rarr; CSV</button>
+              <button id="jcModeC2J" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-400 transition cursor-pointer">CSV &rarr; JSON</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="jcFile" type="file" accept=".json,.csv,application/json,text/csv" class="hidden" />
+              <button id="jcUploadBtn" type="button" class="px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer">Upload File</button>
+              <button id="jcConvertBtn" type="button" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">Convert Now</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden flex flex-col">
+              <div class="px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 flex items-center justify-between">
+                <span id="jcInLabel" class="text-xs font-semibold text-zinc-600 dark:text-zinc-300">Input (JSON Array)</span>
+                <button id="jcClearBtn" type="button" class="text-[11px] text-zinc-500 hover:text-rose-500 cursor-pointer">Clear</button>
+              </div>
+              <textarea id="jcInput" rows="14" spellcheck="false" class="w-full p-4 font-mono text-xs bg-white dark:bg-zinc-950 text-zinc-800 dark:text-zinc-200 focus:outline-none resize-y"></textarea>
+            </div>
+
+            <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden flex flex-col">
+              <div class="px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 flex items-center justify-between">
+                <span id="jcOutLabel" class="text-xs font-semibold text-zinc-600 dark:text-zinc-300">Output (CSV)</span>
+                <div class="flex items-center gap-2">
+                  <button id="jcCopyBtn" type="button" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">Copy</button>
+                  <button id="jcDownloadBtn" type="button" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer">Download</button>
+                </div>
+              </div>
+              <textarea id="jcOutput" rows="14" readonly spellcheck="false" class="w-full p-4 font-mono text-xs bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-800 dark:text-zinc-200 focus:outline-none resize-y"></textarea>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const el = id => container.querySelector('#' + id);
+      el('jcInput').value = SAMPLE_JSON;
+
+      function setMode(m) {
+        mode = m;
+        const activeCls = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 shadow-xs transition cursor-pointer';
+        const idleCls = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-400 transition cursor-pointer';
+        el('jcModeJ2C').className = m === 'json2csv' ? activeCls : idleCls;
+        el('jcModeC2J').className = m === 'csv2json' ? activeCls : idleCls;
+        el('jcInLabel').textContent = m === 'json2csv' ? 'Input (JSON Array)' : 'Input (CSV)';
+        el('jcOutLabel').textContent = m === 'json2csv' ? 'Output (CSV)' : 'Output (JSON)';
+      }
+
+      function runConvert() {
+        const raw = el('jcInput').value.trim();
+        if (!raw) return showToast('Enter JSON or CSV data first', 'error');
+        try {
+          if (mode === 'json2csv') {
+            const parsed = JSON.parse(raw);
+            const arr = Array.isArray(parsed) ? parsed : [parsed];
+            const csv = window.Papa.unparse(arr);
+            el('jcOutput').value = csv;
+            showToast('Converted JSON to CSV!');
+          } else {
+            const res = window.Papa.parse(raw, { header: true, skipEmptyLines: true });
+            el('jcOutput').value = JSON.stringify(res.data, null, 2);
+            showToast('Converted CSV to JSON!');
+          }
+        } catch (err) {
+          showToast('Parse error: ' + err.message, 'error');
+        }
+      }
+
+      el('jcModeJ2C').addEventListener('click', () => setMode('json2csv'));
+      el('jcModeC2J').addEventListener('click', () => setMode('csv2json'));
+      el('jcConvertBtn').addEventListener('click', runConvert);
+      el('jcClearBtn').addEventListener('click', () => { el('jcInput').value = ''; el('jcOutput').value = ''; });
+      el('jcCopyBtn').addEventListener('click', () => { if (el('jcOutput').value) Utils.copyText(el('jcOutput').value); });
+      el('jcDownloadBtn').addEventListener('click', () => {
+        const out = el('jcOutput').value;
+        if (!out) return showToast('Convert data first', 'error');
+        const isCsv = mode === 'json2csv';
+        Utils.downloadBlob(new Blob([out], { type: isCsv ? 'text/csv' : 'application/json' }), isCsv ? 'converted.csv' : 'converted.json');
+      });
+      el('jcUploadBtn').addEventListener('click', () => el('jcFile').click());
+      el('jcFile').addEventListener('change', async e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        el('jcInput').value = await Utils.readAsText(f);
+        if (/\.csv$/i.test(f.name)) setMode('csv2json');
+        else if (/\.json$/i.test(f.name)) setMode('json2csv');
+        runConvert();
+      });
+
+      runConvert();
+    };
+
+    // -------------------------------------------------------------------------
+    // TOOL 10: MARKDOWN TO PDF / HTML CONVERTER (marked + html2canvas + jsPDF)
+    // -------------------------------------------------------------------------
+    ToolModules['md-converter'] = function mountMdConverter(container) {
+      const SAMPLE_MD = `# Project Release Notes
+
+Welcome to **FileForge**, a 100% client-side document studio.
+
+## Highlights
+- Convert Markdown directly into **clean HTML** or **A4 / B5 PDFs**.
+- Zero server uploads — everything runs privately in your browser.
+- Supports tables, code blocks, and quotes.
+
+| Feature | Status | Speed |
+| :--- | :--- | :--- |
+| HTML Export | Ready | Instant |
+| PDF Export | Ready | High-DPI |
+
+> "Simplicity is the ultimate sophistication."
+`;
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <input id="mdFile" type="file" accept=".md,.markdown,.txt" class="hidden" />
+              <button id="mdUploadBtn" type="button" class="px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer">Upload .MD</button>
+              <select id="mdPageSize" class="text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-1.5">
+                <option value="a4" selected>PDF: A4</option>
+                <option value="b5">PDF: B5</option>
+                <option value="letter">PDF: US Letter</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="mdExportHtml" type="button" class="px-3.5 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold transition cursor-pointer">Download HTML</button>
+              <button id="mdExportPdf" type="button" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">Convert to PDF</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden flex flex-col">
+              <div class="px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 text-xs font-semibold text-zinc-600 dark:text-zinc-300">Markdown Input</div>
+              <textarea id="mdInput" rows="16" spellcheck="false" class="w-full p-4 font-mono text-xs bg-white dark:bg-zinc-950 text-zinc-800 dark:text-zinc-200 focus:outline-none resize-y"></textarea>
+            </div>
+
+            <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white text-zinc-900 overflow-hidden flex flex-col">
+              <div class="px-4 py-2.5 border-b border-zinc-200 bg-zinc-50 text-xs font-semibold text-zinc-600">Rendered Preview</div>
+              <div id="mdPreview" class="md-prose p-6 text-sm overflow-y-auto max-h-[420px]"></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const el = id => container.querySelector('#' + id);
+      el('mdInput').value = SAMPLE_MD;
+
+      function renderMd() {
+        const html = window.marked ? window.marked.parse(el('mdInput').value || '') : Utils.escapeHtml(el('mdInput').value);
+        el('mdPreview').innerHTML = html;
+      }
+
+      function buildFullHtml() {
+        const body = window.marked ? window.marked.parse(el('mdInput').value || '') : '';
+        return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Markdown Export</title><style>body{font-family:Inter,Arial,sans-serif;color:#18181b;max-width:780px;margin:0 auto;padding:32px;line-height:1.65;}h1{font-size:24px;border-bottom:1px solid #e4e4e7;padding-bottom:6px;}h2{font-size:19px;margin-top:22px;}code{background:#f4f4f5;padding:2px 5px;border-radius:4px;font-family:monospace;}pre{background:#18181b;color:#f4f4f5;padding:14px;border-radius:8px;overflow:auto;}pre code{background:none;color:inherit;}blockquote{border-left:3px solid #4f46e5;padding-left:12px;color:#52525b;margin:12px 0;}table{width:100%;border-collapse:collapse;margin:14px 0;}th,td{border:1px solid #e4e4e7;padding:8px 10px;text-align:left;}th{background:#f4f4f5;}</style></head><body>${body}</body></html>`;
+      }
+
+      el('mdInput').addEventListener('input', renderMd);
+      el('mdUploadBtn').addEventListener('click', () => el('mdFile').click());
+      el('mdFile').addEventListener('change', async e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        el('mdInput').value = await Utils.readAsText(f);
+        renderMd();
+        showToast(`Loaded ${f.name}`, 'info');
+      });
+
+      el('mdExportHtml').addEventListener('click', () => {
+        Utils.downloadBlob(new Blob([buildFullHtml()], { type: 'text/html' }), 'markdown-document.html');
+        showToast('HTML file downloaded!');
+      });
+
+      el('mdExportPdf').addEventListener('click', async () => {
+        let off = null;
+        try {
+          const spec = PAPER_SIZES[el('mdPageSize').value] || PAPER_SIZES.a4;
+          off = document.createElement('iframe');
+          off.style.cssText = 'position:fixed;left:-10000px;top:0;width:820px;height:1200px;border:0;background:#fff;';
+          document.body.appendChild(off);
+          const idoc = off.contentDocument;
+          idoc.open(); idoc.write(buildFullHtml()); idoc.close();
+          await new Promise(r => setTimeout(r, 200));
+          const target = idoc.body;
+          const fullH = Math.max(target.scrollHeight, 100);
+          off.style.height = (fullH + 30) + 'px';
+
+          const canvas = await window.html2canvas(target, { scale: 2, backgroundColor: '#ffffff', width: 820, height: fullH, windowWidth: 820 });
+          const { jsPDF } = window.jspdf;
+          const margin = 10;
+          const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [spec.w, spec.h], compress: true });
+          const contentW = spec.w - margin * 2;
+          const contentH = spec.h - margin * 2;
+          const slicePx = Math.floor((contentH / contentW) * canvas.width);
+          let yOff = 0, p = 0;
+          while (yOff < canvas.height) {
+            if (p > 0) doc.addPage([spec.w, spec.h], 'portrait');
+            const sH = Math.min(slicePx, canvas.height - yOff);
+            const sc = document.createElement('canvas');
+            sc.width = canvas.width; sc.height = sH;
+            const ctx = sc.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, sc.width, sc.height);
+            ctx.drawImage(canvas, 0, yOff, canvas.width, sH, 0, 0, canvas.width, sH);
+            doc.addImage(sc.toDataURL('image/jpeg', 0.95), 'JPEG', margin, margin, contentW, (sH / canvas.width) * contentW, undefined, 'FAST');
+            yOff += sH; p++;
+          }
+          Utils.downloadBlob(doc.output('blob'), `markdown-${spec.label.toLowerCase().replace(/\s+/g, '')}.pdf`);
+          showToast('Markdown exported to PDF!');
+        } catch (err) {
+          showToast('PDF export failed: ' + err.message, 'error');
+        } finally {
+          if (off) off.remove();
+        }
+      });
+
+      renderMd();
+    };
+
+    // =========================================================================
+    // 4. INITIALIZATION & GLOBAL EVENTS
+    // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
-      dom.htmlEditor.value = state.htmlText;
-      updateStats();
-      syncControlsUI();
-      renderPreview();
+      // Load saved theme
+      let savedTheme = 'light';
+      try {
+        savedTheme = localStorage.getItem('fileforge_theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch {}
+      applyTheme(savedTheme);
+
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        applyTheme(appState.theme === 'dark' ? 'light' : 'dark');
+      });
+
+      document.getElementById('brandHomeBtn').addEventListener('click', openDashboard);
+      document.getElementById('backToDashboardBtn').addEventListener('click', openDashboard);
+
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appState.activeCategory = btn.dataset.cat;
+          renderCategoryPills();
+          renderToolGrid();
+        });
+      });
+
+      const handleSearch = val => {
+        appState.searchQuery = val;
+        if (appState.activeToolId) openDashboard();
+        renderToolGrid();
+      };
+      document.getElementById('toolSearchInput').addEventListener('input', e => {
+        document.getElementById('toolSearchMobile').value = e.target.value;
+        handleSearch(e.target.value);
+      });
+      document.getElementById('toolSearchMobile').addEventListener('input', e => {
+        document.getElementById('toolSearchInput').value = e.target.value;
+        handleSearch(e.target.value);
+      });
+
+      renderCategoryPills();
+      renderToolGrid();
       if (window.lucide) lucide.createIcons();
-      if ('serviceWorker' in navigator && !window.Capacitor) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      }
+      if ('serviceWorker' in navigator && !window.Capacitor) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
     });
   </script>
 </body>
