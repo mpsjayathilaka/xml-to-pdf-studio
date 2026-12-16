@@ -1,6 +1,6 @@
 {
   "appId": "com.mpsjayathilaka.xmltopdf",
-  "appName": "XML to PDF Studio",
+  "appName": "HTML to PDF Studio",
   "webDir": "www",
   "server": {
     "androidScheme": "https"
