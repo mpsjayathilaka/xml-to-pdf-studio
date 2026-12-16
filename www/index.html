@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#4f46e5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>XML to PDF Studio — Mobile & Web App</title>
+  <title>HTML to PDF Studio — Multi-Size Converter</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-512.png" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
@@ -33,21 +33,13 @@
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 9999px;
-    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
 
     .paper-sheet {
       background: #ffffff;
-      box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
       border: 1px solid #e2e8f0;
       transition: aspect-ratio 0.25s ease, max-width 0.25s ease;
     }
@@ -61,26 +53,14 @@
       from { opacity: 0; transform: translateY(12px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .toast-enter {
-      animation: slideUpFade 0.22s ease-out forwards;
-    }
+    .toast-enter { animation: slideUpFade 0.22s ease-out forwards; }
 
-    .header-safe {
-      padding-top: var(--safe-top);
-    }
+    .header-safe { padding-top: var(--safe-top); }
+    .bottom-nav-safe { padding-bottom: max(0.5rem, var(--safe-bottom)); }
 
-    .bottom-nav-safe {
-      padding-bottom: max(0.5rem, var(--safe-bottom));
-    }
-
-    /* Mobile tab switching (only applies below lg breakpoint) */
     @media (max-width: 1023px) {
-      .mobile-tab-panel {
-        display: none;
-      }
-      .mobile-tab-panel.mobile-active {
-        display: flex;
-      }
+      .mobile-tab-panel { display: none; }
+      .mobile-tab-panel.mobile-active { display: flex; }
     }
   </style>
 </head>
@@ -91,11 +71,11 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-          <i data-lucide="file-code-2" class="w-5 h-5"></i>
+          <i data-lucide="file-code" class="w-5 h-5"></i>
         </div>
         <div class="min-w-0">
-          <h1 class="text-sm sm:text-lg font-bold text-slate-900 truncate leading-tight">XML to PDF Studio</h1>
-          <p class="text-[11px] sm:text-xs text-slate-500 truncate">A4, B5, Letter &amp; Custom PDF Converter</p>
+          <h1 class="text-sm sm:text-lg font-bold text-slate-900 truncate leading-tight">HTML to PDF Studio</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 truncate">Convert HTML files or code to A4, B5, Letter &amp; Custom PDFs</p>
         </div>
       </div>
 
@@ -108,7 +88,7 @@
         </button>
         <button id="downloadPdfBtnTop" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
           <i data-lucide="download" class="w-4 h-4"></i>
-          <span>Export PDF</span>
+          <span id="exportTopLabel">Export PDF</span>
         </button>
       </div>
     </div>
@@ -118,21 +98,21 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-      <!-- Left Column (Desktop) / Split into XML & Settings Tabs (Mobile) -->
+      <!-- Left Column (Desktop) / Tabs 1 & 2 (Mobile) -->
       <div class="lg:col-span-5 flex flex-col gap-4">
 
-        <!-- TAB 1: XML INPUT -->
-        <section id="panelXml" class="mobile-tab-panel mobile-active flex flex-col gap-4">
-          <!-- Upload Dropzone Card -->
+        <!-- TAB 1: HTML INPUT -->
+        <section id="panelHtml" class="mobile-tab-panel mobile-active flex flex-col gap-4">
+          <!-- Upload Dropzone -->
           <div id="dropzone" class="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-4 transition cursor-pointer hover:border-indigo-400 hover:bg-slate-50/70">
-            <input id="fileInput" type="file" accept=".xml,text/xml,application/xml" class="hidden" />
+            <input id="fileInput" type="file" accept=".html,.htm,text/html" class="hidden" />
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
                 <i data-lucide="upload-cloud" class="w-5 h-5"></i>
               </div>
               <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold text-slate-800">Open XML file</p>
-                <p id="fileStatusText" class="text-xs text-slate-500 truncate mt-0.5">Tap to choose .xml file · Offline ready</p>
+                <p class="text-sm font-semibold text-slate-800">Open HTML file or drag &amp; drop</p>
+                <p id="fileStatusText" class="text-xs text-slate-500 truncate mt-0.5">Supports .html / .htm with inline CSS</p>
               </div>
               <button id="browseFileBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition shrink-0">
                 Browse
@@ -140,45 +120,37 @@
             </div>
           </div>
 
-          <!-- XML Editor Card -->
+          <!-- HTML Code Editor -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
             <div class="px-3.5 py-2.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">XML</span>
-                <span id="validationBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">HTML Code</span>
+                <span id="statusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                   <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                  Valid
+                  Ready
                 </span>
               </div>
 
               <div class="flex items-center gap-1.5">
-                <select id="sampleSelect" aria-label="Load Sample XML" class="text-xs bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                  <option value="invoice">Sample: Invoice</option>
-                  <option value="catalog">Sample: Books</option>
-                  <option value="employees">Sample: Team</option>
+                <select id="sampleSelect" aria-label="Load HTML Template" class="text-xs bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="invoice">Template: Invoice</option>
+                  <option value="resume">Template: Resume / CV</option>
+                  <option value="report">Template: Report</option>
                 </select>
-                <button id="formatXmlBtn" type="button" title="Beautify XML" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 transition">
-                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                </button>
-                <button id="copyXmlBtn" type="button" title="Copy XML" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 transition">
+                <button id="copyHtmlBtn" type="button" title="Copy HTML" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 transition">
                   <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                 </button>
-                <button id="clearXmlBtn" type="button" title="Clear XML" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-600 transition">
+                <button id="clearHtmlBtn" type="button" title="Clear HTML" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-600 transition">
                   <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                 </button>
               </div>
             </div>
 
-            <div id="xmlErrorBanner" class="hidden px-4 py-2.5 bg-rose-50 border-b border-rose-200 text-rose-700 text-xs flex items-start gap-2">
-              <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
-              <span id="xmlErrorText" class="break-words">Invalid XML syntax.</span>
-            </div>
-
-            <textarea id="xmlEditor" spellcheck="false" rows="14" placeholder="Paste your XML here..." class="w-full p-3.5 font-mono-code text-xs leading-relaxed text-slate-800 bg-white focus:outline-none resize-y min-h-[260px]"></textarea>
+            <textarea id="htmlEditor" spellcheck="false" rows="14" placeholder="Paste your HTML &amp; CSS here..." class="w-full p-3.5 font-mono-code text-xs leading-relaxed text-slate-800 bg-white focus:outline-none resize-y min-h-[260px]"></textarea>
 
             <div class="px-3.5 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
-              <span id="xmlStats">0 nodes · 0 lines</span>
-              <span id="xmlSizeStats">0 KB</span>
+              <span id="htmlStats">0 lines</span>
+              <span id="htmlSizeStats">0 KB</span>
             </div>
           </div>
         </section>
@@ -189,7 +161,7 @@
             <div class="flex items-center justify-between">
               <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-600"></i>
-                PDF Page &amp; Layout Settings
+                PDF Page &amp; Export Settings
               </h2>
               <button id="resetSettingsBtn" type="button" class="text-xs font-medium text-slate-500 hover:text-indigo-600 transition">Reset</button>
             </div>
@@ -220,6 +192,7 @@
                 </optgroup>
               </select>
 
+              <!-- Quick Size Pills -->
               <div class="flex flex-wrap gap-1.5 pt-1" id="quickSizePills">
                 <button type="button" data-size="a4" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">A4</button>
                 <button type="button" data-size="b5" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">B5</button>
@@ -230,6 +203,7 @@
                 <button type="button" data-size="custom" class="size-pill px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Custom</button>
               </div>
 
+              <!-- Custom Size Inputs -->
               <div id="customSizeRow" class="hidden grid grid-cols-2 gap-3 pt-2">
                 <div>
                   <label for="customWidth" class="block text-[11px] font-medium text-slate-600 mb-1">Width (mm)</label>
@@ -242,7 +216,7 @@
               </div>
             </div>
 
-            <!-- Orientation & Margin -->
+            <!-- Orientation & Margins -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Orientation</label>
@@ -260,71 +234,39 @@
 
               <div>
                 <div class="flex items-center justify-between mb-1.5">
-                  <label for="marginRange" class="text-xs font-semibold text-slate-700">Margins</label>
-                  <span id="marginValueLabel" class="text-xs font-semibold text-indigo-600">15 mm</span>
+                  <label for="marginRange" class="text-xs font-semibold text-slate-700">Page Margin</label>
+                  <span id="marginValueLabel" class="text-xs font-semibold text-indigo-600">12 mm</span>
                 </div>
-                <input id="marginRange" type="range" min="8" max="32" step="1" value="15" class="w-full accent-indigo-600 cursor-pointer mt-2" />
+                <input id="marginRange" type="range" min="0" max="30" step="1" value="12" class="w-full accent-indigo-600 cursor-pointer mt-2" />
               </div>
             </div>
 
-            <!-- Output Style -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">PDF Output Style</label>
-              <div class="grid grid-cols-3 gap-1.5" id="renderModeGroup">
-                <button type="button" data-mode="smart" class="mode-btn flex flex-col items-center gap-1 p-2.5 rounded-xl border text-xs font-semibold transition">
-                  <i data-lucide="layout-template" class="w-4 h-4"></i>
-                  <span>Smart Report</span>
-                </button>
-                <button type="button" data-mode="tree" class="mode-btn flex flex-col items-center gap-1 p-2.5 rounded-xl border text-xs font-semibold transition">
-                  <i data-lucide="git-fork" class="w-4 h-4"></i>
-                  <span>Tree View</span>
-                </button>
-                <button type="button" data-mode="raw" class="mode-btn flex flex-col items-center gap-1 p-2.5 rounded-xl border text-xs font-semibold transition">
-                  <i data-lucide="code-2" class="w-4 h-4"></i>
-                  <span>Raw XML</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Title & Font -->
+            <!-- Output Filename & Render Quality -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label for="docTitleInput" class="block text-xs font-semibold text-slate-700 mb-1">Document Title</label>
-                <input id="docTitleInput" type="text" placeholder="Auto from XML root" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+                <label for="fileNameInput" class="block text-xs font-semibold text-slate-700 mb-1">PDF File Name</label>
+                <input id="fileNameInput" type="text" placeholder="document" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
               </div>
               <div>
-                <label for="fontSizeSelect" class="block text-xs font-semibold text-slate-700 mb-1">Font Size</label>
-                <select id="fontSizeSelect" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
-                  <option value="small">Compact (8.5 pt)</option>
-                  <option value="medium" selected>Normal (10 pt)</option>
-                  <option value="large">Large (11.5 pt)</option>
+                <label for="qualitySelect" class="block text-xs font-semibold text-slate-700 mb-1">Render Quality</label>
+                <select id="qualitySelect" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                  <option value="1.5">Standard (Fast)</option>
+                  <option value="2" selected>High (Crisp 2x)</option>
+                  <option value="2.5">Ultra (Print 2.5x)</option>
                 </select>
               </div>
             </div>
 
-            <!-- Theme & Toggles -->
+            <!-- Toggles -->
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-semibold text-slate-700">Theme:</span>
-                <div class="flex items-center gap-2" id="themeSwatches">
-                  <button type="button" data-theme="indigo" aria-label="Indigo theme" class="theme-swatch w-6 h-6 rounded-full bg-indigo-600 ring-2 ring-offset-2 ring-indigo-600 transition"></button>
-                  <button type="button" data-theme="slate" aria-label="Slate theme" class="theme-swatch w-6 h-6 rounded-full bg-slate-800 transition"></button>
-                  <button type="button" data-theme="emerald" aria-label="Emerald theme" class="theme-swatch w-6 h-6 rounded-full bg-emerald-600 transition"></button>
-                  <button type="button" data-theme="rose" aria-label="Rose theme" class="theme-swatch w-6 h-6 rounded-full bg-rose-600 transition"></button>
-                  <button type="button" data-theme="amber" aria-label="Amber theme" class="theme-swatch w-6 h-6 rounded-full bg-amber-600 transition"></button>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-4">
-                <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer select-none">
-                  <input id="showAttributesCheck" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                  <span>Attributes</span>
-                </label>
-                <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer select-none">
-                  <input id="showPageNumsCheck" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                  <span>Page #</span>
-                </label>
-              </div>
+              <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                <input id="showPageNumsCheck" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span>Show Page Numbers</span>
+              </label>
+              <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                <input id="fitOnePageCheck" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span>Fit to Single Page</span>
+              </label>
             </div>
           </div>
         </section>
@@ -336,25 +278,24 @@
         <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
           <div class="flex items-center gap-2">
             <i data-lucide="eye" class="w-4 h-4 text-indigo-600"></i>
-            <span class="text-sm font-bold text-slate-800">Live PDF Preview</span>
+            <span class="text-sm font-bold text-slate-800">Live HTML Preview</span>
             <span id="previewMetaPill" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
               A4 (210 × 297 mm)
             </span>
           </div>
 
-          <div class="flex items-center gap-2">
-            <span id="previewModeBadge" class="text-xs text-slate-500 font-medium">Smart Report</span>
-            <button id="downloadPdfBtnMain" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
-              <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
-              <span>Save / Share PDF</span>
-            </button>
-          </div>
+          <button id="downloadPdfBtnMain" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+            <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+            <span id="exportMainLabel">Save / Share PDF</span>
+          </button>
         </div>
 
-        <div class="bg-slate-200/70 rounded-2xl border border-slate-300/80 p-3 sm:p-6 min-h-[480px] flex flex-col items-center justify-start overflow-x-hidden">
-          <div id="paperSheet" class="paper-sheet w-full max-w-[640px] rounded-sm flex flex-col overflow-hidden"></div>
+        <div class="bg-slate-200/70 rounded-2xl border border-slate-300/80 p-3 sm:p-6 min-h-[500px] flex flex-col items-center justify-start overflow-x-hidden">
+          <div id="paperSheet" class="paper-sheet w-full max-w-[580px] rounded-sm overflow-hidden flex flex-col">
+            <iframe id="previewFrame" title="Live HTML Preview" class="w-full h-full border-0 bg-white flex-1"></iframe>
+          </div>
           <p class="text-[11px] text-slate-500 mt-3 text-center">
-            Exact paper aspect ratio · Multi-page pagination is applied automatically on PDF export.
+            Exact paper aspect ratio · Multi-page slicing is handled automatically on PDF export.
           </p>
         </div>
       </section>
@@ -365,9 +306,9 @@
   <!-- Mobile Bottom Navigation Bar -->
   <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-40 bottom-nav-safe shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
     <div class="grid grid-cols-3 h-14 max-w-md mx-auto">
-      <button type="button" data-tab="xml" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-indigo-600 font-semibold text-[11px]">
-        <i data-lucide="file-code-2" class="w-5 h-5"></i>
-        <span>XML Input</span>
+      <button type="button" data-tab="html" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-indigo-600 font-semibold text-[11px]">
+        <i data-lucide="file-code" class="w-5 h-5"></i>
+        <span>HTML</span>
       </button>
       <button type="button" data-tab="settings" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[11px]">
         <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
@@ -406,7 +347,7 @@
   <div id="toastContainer" class="fixed bottom-20 lg:bottom-5 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
-    const APP_VERSION = '1.0.0';
+    const APP_VERSION = '2.0.0';
     const GITHUB_REPO = 'mpsjayathilaka/xml-to-pdf-studio';
 
     const PAPER_SIZES = {
@@ -423,130 +364,182 @@
       executive: { label: 'Executive', w: 184.1, h: 266.7 }
     };
 
-    const THEMES = {
-      indigo:  { name: 'Indigo',  hex: '#4f46e5', rgb: [79, 70, 229],  lightBg: '#eef2ff' },
-      slate:   { name: 'Slate',   hex: '#1e293b', rgb: [30, 41, 59],   lightBg: '#f1f5f9' },
-      emerald: { name: 'Emerald', hex: '#059669', rgb: [5, 150, 105],  lightBg: '#ecfdf5' },
-      rose:    { name: 'Rose',    hex: '#e11d48', rgb: [225, 29, 72],  lightBg: '#fff1f2' },
-      amber:   { name: 'Amber',   hex: '#d97706', rgb: [217, 119, 6],  lightBg: '#fffbeb' }
-    };
-
     const SAMPLES = {
-      invoice: `<?xml version="1.0" encoding="UTF-8"?>
-<invoice id="INV-2026-0842" currency="LKR">
-  <metadata>
-    <issueDate>2026-12-16</issueDate>
-    <dueDate>2026-12-30</dueDate>
-    <status>Pending Payment</status>
-    <reference>PO-9941</reference>
-  </metadata>
-  <seller>
-    <company>Ceylon Digital Studio</company>
-    <address>42 Galle Road, Moratuwa, Sri Lanka</address>
-    <email>billing@ceylondigital.lk</email>
-    <phone>+94 11 264 8810</phone>
-  </seller>
-  <client>
-    <name>Lanka Horizon Media</name>
-    <contact>Nimal Perera</contact>
-    <address>18 Union Place, Colombo 02</address>
-  </client>
-  <items>
-    <item sku="VID-01">
-      <description>4K Commercial Video Editing &amp; Color Grading</description>
-      <quantity>2</quantity>
-      <unitPrice>45000.00</unitPrice>
-      <total>90000.00</total>
-    </item>
-    <item sku="MOT-04">
-      <description>Custom Motion Graphics &amp; Lower Thirds Pack</description>
-      <quantity>1</quantity>
-      <unitPrice>28500.00</unitPrice>
-      <total>28500.00</total>
-    </item>
-    <item sku="AUD-02">
-      <description>Broadcast Audio Mastering &amp; Noise Cleanup</description>
-      <quantity>3</quantity>
-      <unitPrice>8500.00</unitPrice>
-      <total>25500.00</total>
-    </item>
-  </items>
-  <summary>
-    <subtotal>144000.00</subtotal>
-    <discount>4000.00</discount>
-    <grandTotal>140000.00</grandTotal>
-  </summary>
-</invoice>`,
-      catalog: `<?xml version="1.0" encoding="UTF-8"?>
-<catalog store="Colombo Central Books" updated="2026-12-16">
-  <books>
-    <book id="BK-101" category="Design">
-      <title>Grid Systems in Graphic Design</title>
-      <author>Josef Muller-Brockmann</author>
-      <year>2021</year>
-      <format>Hardcover</format>
-      <price>6400</price>
-    </book>
-    <book id="BK-102" category="Filmmaking">
-      <title>In the Blink of an Eye</title>
-      <author>Walter Murch</author>
-      <year>2020</year>
-      <format>Paperback</format>
-      <price>3200</price>
-    </book>
-    <book id="BK-103" category="Technology">
-      <title>Designing Data-Intensive Applications</title>
-      <author>Martin Kleppmann</author>
-      <year>2023</year>
-      <format>Paperback</format>
-      <price>8900</price>
-    </book>
-  </books>
-</catalog>`,
-      employees: `<?xml version="1.0" encoding="UTF-8"?>
-<organization name="Nova Creative Labs" department="Post-Production">
-  <office>
-    <city>Colombo</city>
-    <country>Sri Lanka</country>
-    <headcount>3</headcount>
-  </office>
-  <members>
-    <member id="EMP-01" status="Active">
-      <fullName>Kasun Bandara</fullName>
-      <role>Lead Video Editor</role>
-      <email>kasun@novalabs.lk</email>
-    </member>
-    <member id="EMP-02" status="Active">
-      <fullName>Dilini Fernando</fullName>
-      <role>Colorist &amp; Finishing Artist</role>
-      <email>dilini@novalabs.lk</email>
-    </member>
-    <member id="EMP-03" status="Remote">
-      <fullName>Ruwan Silva</fullName>
-      <role>Sound Designer</role>
-      <email>ruwan@novalabs.lk</email>
-    </member>
-  </members>
-</organization>`
+      invoice: `<!DOCTYPE html>
+<html>
+<head>
+  <title>Invoice INV-2026-0842</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #1e293b; margin: 0; padding: 24px; line-height: 1.5; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #4f46e5; padding-bottom: 16px; margin-bottom: 24px; }
+    .brand { font-size: 22px; font-weight: 700; color: #4f46e5; }
+    .badge { background: #eef2ff; color: #4f46e5; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .grid { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 24px; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 13px; }
+    th { background: #4f46e5; color: #fff; text-align: left; padding: 10px; }
+    td { border-bottom: 1px solid #e2e8f0; padding: 10px; }
+    .num { text-align: right; }
+    .total-box { margin-left: auto; width: 240px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; font-size: 13px; }
+    .total-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .grand { font-size: 16px; font-weight: 700; color: #4f46e5; border-top: 1px solid #cbd5e1; padding-top: 8px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand">Ceylon Digital Studio</div>
+      <div style="font-size:12px; color:#64748b;">42 Galle Road, Moratuwa, Sri Lanka · billing@ceylondigital.lk</div>
+    </div>
+    <div style="text-align:right;">
+      <span class="badge">INVOICE #INV-2026-0842</span>
+      <div style="font-size:12px; color:#64748b; margin-top:6px;">Date: 2026-12-16 · Due: 2026-12-30</div>
+    </div>
+  </div>
+  <div class="grid">
+    <div>
+      <strong>Bill To:</strong><br/>
+      Lanka Horizon Media<br/>
+      Attn: Nimal Perera<br/>
+      18 Union Place, Colombo 02
+    </div>
+    <div style="text-align:right;">
+      <strong>Payment Terms:</strong> Net 14 Days<br/>
+      <strong>Currency:</strong> LKR<br/>
+      <strong>Reference:</strong> PO-9941
+    </div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Description</th>
+        <th class="num">Qty</th>
+        <th class="num">Unit Price</th>
+        <th class="num">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>4K Commercial Video Editing &amp; Color Grading</td>
+        <td class="num">2</td>
+        <td class="num">45,000.00</td>
+        <td class="num">90,000.00</td>
+      </tr>
+      <tr>
+        <td>Custom Motion Graphics &amp; Lower Thirds Pack</td>
+        <td class="num">1</td>
+        <td class="num">28,500.00</td>
+        <td class="num">28,500.00</td>
+      </tr>
+      <tr>
+        <td>Broadcast Audio Mastering &amp; Cleanup</td>
+        <td class="num">3</td>
+        <td class="num">8,500.00</td>
+        <td class="num">25,500.00</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="total-box">
+    <div class="total-row"><span>Subtotal</span><span>144,000.00</span></div>
+    <div class="total-row"><span>Discount</span><span>-4,000.00</span></div>
+    <div class="total-row grand"><span>Grand Total</span><span>LKR 140,000.00</span></div>
+  </div>
+</body>
+</html>`,
+
+      resume: `<!DOCTYPE html>
+<html>
+<head>
+  <title>Resume - Kasun Bandara</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #0f172a; margin: 0; padding: 28px; line-height: 1.55; }
+    .top { border-bottom: 2px solid #0f172a; padding-bottom: 14px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 24px; letter-spacing: -0.5px; }
+    .role { color: #4f46e5; font-weight: 700; font-size: 14px; margin-top: 2px; }
+    .contact { font-size: 12px; color: #475569; margin-top: 6px; }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #4f46e5; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin: 18px 0 10px; }
+    .item { margin-bottom: 12px; font-size: 13px; }
+    .item-head { display: flex; justify-content: space-between; font-weight: 700; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h1>Kasun Bandara</h1>
+    <div class="role">Senior Video Editor &amp; Post-Production Specialist</div>
+    <div class="contact">Colombo, Sri Lanka · kasun@example.com · +94 77 123 4567</div>
+  </div>
+  <h2>Profile</h2>
+  <p style="font-size:13px; margin:0;">Detail-driven video editor with 6+ years of experience cutting broadcast news, brand commercials, and documentary stories in Adobe Premiere Pro, After Effects, and DaVinci Resolve.</p>
+  <h2>Experience</h2>
+  <div class="item">
+    <div class="item-head"><span>Lead Video Editor — Horizon Broadcast</span><span>2023 – Present</span></div>
+    <div style="color:#475569; font-size:12px;">Delivered daily news packages, multi-cam interviews, and color-graded feature segments under tight broadcast deadlines.</div>
+  </div>
+  <div class="item">
+    <div class="item-head"><span>Video Editor &amp; Colorist — Studio Lanka</span><span>2020 – 2023</span></div>
+    <div style="color:#475569; font-size:12px;">Produced 120+ commercial reels and music videos with custom motion graphics and broadcast audio mastering.</div>
+  </div>
+  <h2>Core Tools</h2>
+  <div class="chips">
+    <span class="chip">Premiere Pro</span>
+    <span class="chip">DaVinci Resolve</span>
+    <span class="chip">After Effects</span>
+    <span class="chip">Photoshop</span>
+    <span class="chip">Audition</span>
+  </div>
+</body>
+</html>`,
+
+      report: `<!DOCTYPE html>
+<html>
+<head>
+  <title>Quarterly Production Report</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #1e293b; margin: 0; padding: 24px; line-height: 1.6; }
+    .banner { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; padding: 20px 24px; border-radius: 12px; margin-bottom: 20px; }
+    .kpis { display: flex; gap: 12px; margin-bottom: 20px; }
+    .kpi { flex: 1; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center; }
+    .kpi-val { font-size: 20px; font-weight: 700; color: #4f46e5; }
+    .kpi-lbl { font-size: 11px; color: #64748b; text-transform: uppercase; }
+    h3 { font-size: 15px; margin: 16px 0 8px; color: #0f172a; }
+    p, li { font-size: 13px; color: #334155; }
+  </style>
+</head>
+<body>
+  <div class="banner">
+    <div style="font-size:11px; text-transform:uppercase; opacity:0.85;">Q4 Summary · 2026</div>
+    <h1 style="margin:4px 0 0; font-size:22px;">Production &amp; Delivery Report</h1>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-val">48</div><div class="kpi-lbl">Projects Delivered</div></div>
+    <div class="kpi"><div class="kpi-val">99.2%</div><div class="kpi-lbl">On-Time Rate</div></div>
+    <div class="kpi"><div class="kpi-val">4.9/5</div><div class="kpi-lbl">Client Rating</div></div>
+  </div>
+  <h3>Key Highlights</h3>
+  <ul>
+    <li>Automated multi-camera edit prep reduced turnaround time by 42%.</li>
+    <li>Standardized Rec.709 color pipeline across all commercial deliverables.</li>
+    <li>Launched mobile HTML-to-PDF client billing sheets in A4 and B5 formats.</li>
+  </ul>
+</body>
+</html>`
     };
 
     const state = {
-      xmlText: SAMPLES.invoice,
-      fileName: 'invoice-sample.xml',
-      parsedDoc: null,
-      parseError: null,
+      htmlText: SAMPLES.invoice,
+      fileName: 'invoice-sample.html',
+      customOutName: '',
       pageSize: 'a4',
       customWidth: 180,
       customHeight: 250,
       orientation: 'portrait',
-      margin: 15,
-      renderMode: 'smart',
-      docTitle: '',
-      fontSize: 'medium',
-      theme: 'indigo',
-      showAttributes: true,
+      margin: 12,
+      quality: 2,
       showPageNums: true,
-      activeMobileTab: 'xml'
+      fitOnePage: false,
+      activeMobileTab: 'html',
+      isExporting: false
     };
 
     const dom = {
@@ -554,16 +547,13 @@
       fileInput: document.getElementById('fileInput'),
       browseFileBtn: document.getElementById('browseFileBtn'),
       fileStatusText: document.getElementById('fileStatusText'),
-      xmlEditor: document.getElementById('xmlEditor'),
-      validationBadge: document.getElementById('validationBadge'),
-      xmlErrorBanner: document.getElementById('xmlErrorBanner'),
-      xmlErrorText: document.getElementById('xmlErrorText'),
-      xmlStats: document.getElementById('xmlStats'),
-      xmlSizeStats: document.getElementById('xmlSizeStats'),
+      htmlEditor: document.getElementById('htmlEditor'),
+      statusBadge: document.getElementById('statusBadge'),
+      htmlStats: document.getElementById('htmlStats'),
+      htmlSizeStats: document.getElementById('htmlSizeStats'),
       sampleSelect: document.getElementById('sampleSelect'),
-      formatXmlBtn: document.getElementById('formatXmlBtn'),
-      copyXmlBtn: document.getElementById('copyXmlBtn'),
-      clearXmlBtn: document.getElementById('clearXmlBtn'),
+      copyHtmlBtn: document.getElementById('copyHtmlBtn'),
+      clearHtmlBtn: document.getElementById('clearHtmlBtn'),
       pageSizeSelect: document.getElementById('pageSizeSelect'),
       quickSizePills: document.querySelectorAll('.size-pill'),
       customSizeRow: document.getElementById('customSizeRow'),
@@ -573,22 +563,22 @@
       orientLandscape: document.getElementById('orientLandscape'),
       marginRange: document.getElementById('marginRange'),
       marginValueLabel: document.getElementById('marginValueLabel'),
-      modeBtns: document.querySelectorAll('.mode-btn'),
-      docTitleInput: document.getElementById('docTitleInput'),
-      fontSizeSelect: document.getElementById('fontSizeSelect'),
-      themeSwatches: document.querySelectorAll('.theme-swatch'),
-      showAttributesCheck: document.getElementById('showAttributesCheck'),
+      fileNameInput: document.getElementById('fileNameInput'),
+      qualitySelect: document.getElementById('qualitySelect'),
       showPageNumsCheck: document.getElementById('showPageNumsCheck'),
+      fitOnePageCheck: document.getElementById('fitOnePageCheck'),
       resetSettingsBtn: document.getElementById('resetSettingsBtn'),
       headerSizeBadge: document.getElementById('headerSizeBadge'),
       previewMetaPill: document.getElementById('previewMetaPill'),
-      previewModeBadge: document.getElementById('previewModeBadge'),
       paperSheet: document.getElementById('paperSheet'),
+      previewFrame: document.getElementById('previewFrame'),
       downloadPdfBtnTop: document.getElementById('downloadPdfBtnTop'),
       downloadPdfBtnMain: document.getElementById('downloadPdfBtnMain'),
+      exportTopLabel: document.getElementById('exportTopLabel'),
+      exportMainLabel: document.getElementById('exportMainLabel'),
       toastContainer: document.getElementById('toastContainer'),
       mobileNavBtns: document.querySelectorAll('.mobile-nav-btn'),
-      panelXml: document.getElementById('panelXml'),
+      panelHtml: document.getElementById('panelHtml'),
       panelSettings: document.getElementById('panelSettings'),
       panelPreview: document.getElementById('panelPreview'),
       checkUpdateBtn: document.getElementById('checkUpdateBtn'),
@@ -616,9 +606,17 @@
       }, 2800);
     }
 
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function switchMobileTab(tab) {
       state.activeMobileTab = tab;
-      dom.panelXml.classList.toggle('mobile-active', tab === 'xml');
+      dom.panelHtml.classList.toggle('mobile-active', tab === 'html');
       dom.panelSettings.classList.toggle('mobile-active', tab === 'settings');
       dom.panelPreview.classList.toggle('mobile-active', tab === 'preview');
 
@@ -628,21 +626,6 @@
           ? 'mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-indigo-600 font-semibold text-[11px]'
           : 'mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[11px]';
       });
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function humanizeTag(tag) {
-      return String(tag)
-        .replace(/[_-]+/g, ' ')
-        .replace(/([a-z])([A-Z])/g, '$1 $2')
-        .replace(/\b\w/g, c => c.toUpperCase());
     }
 
     function getActiveDimensions() {
@@ -663,120 +646,19 @@
       return { w: Math.min(baseW, baseH), h: Math.max(baseW, baseH), label };
     }
 
-    function getElementChildren(el) {
-      return Array.from(el.childNodes).filter(n => n.nodeType === 1);
-    }
+    function updateStats() {
+      const lines = state.htmlText ? state.htmlText.split(/\r?\n/).length : 0;
+      const bytes = new Blob([state.htmlText]).size;
+      dom.htmlStats.textContent = `${lines} lines`;
+      dom.htmlSizeStats.textContent = bytes >= 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${bytes} B`;
 
-    function getDirectText(el) {
-      return Array.from(el.childNodes)
-        .filter(n => n.nodeType === 3 || n.nodeType === 4)
-        .map(n => n.nodeValue)
-        .join('')
-        .trim();
-    }
-
-    function getAttributesArray(el) {
-      if (!el.attributes || el.attributes.length === 0) return [];
-      return Array.from(el.attributes).map(a => ({ name: a.name, value: a.value }));
-    }
-
-    function isRepeatingTableContainer(el) {
-      const children = getElementChildren(el);
-      if (children.length < 2) return false;
-      const firstTag = children[0].tagName;
-      if (!children.every(c => c.tagName === firstTag)) return false;
-      return children.some(c => getElementChildren(c).length > 0 || (state.showAttributes && c.attributes.length > 0));
-    }
-
-    function extractTableData(containerEl) {
-      const rows = getElementChildren(containerEl);
-      const colOrder = [];
-      const colSet = new Set();
-
-      rows.forEach(row => {
-        if (state.showAttributes) {
-          getAttributesArray(row).forEach(attr => {
-            const key = '@' + attr.name;
-            if (!colSet.has(key)) { colSet.add(key); colOrder.push(key); }
-          });
-        }
-        getElementChildren(row).forEach(cell => {
-          if (!colSet.has(cell.tagName)) { colSet.add(cell.tagName); colOrder.push(cell.tagName); }
-        });
-      });
-
-      const headers = colOrder.map(k => k.startsWith('@') ? humanizeTag(k.slice(1)) : humanizeTag(k));
-      const body = rows.map(row => colOrder.map(colKey => {
-        if (colKey.startsWith('@')) return row.getAttribute(colKey.slice(1)) || '—';
-        const matched = getElementChildren(row).filter(c => c.tagName === colKey);
-        if (matched.length === 0) return '—';
-        return matched.map(m => {
-          const kids = getElementChildren(m);
-          if (kids.length === 0) return getDirectText(m) || '—';
-          return kids.map(k => `${humanizeTag(k.tagName)}: ${k.textContent.trim()}`).join(', ');
-        }).join('; ');
-      }));
-
-      return { headers, body };
-    }
-
-    function parseXml() {
-      const raw = state.xmlText.trim();
-      const lines = state.xmlText ? state.xmlText.split(/\r?\n/).length : 0;
-      const bytes = new Blob([state.xmlText]).size;
-      dom.xmlSizeStats.textContent = bytes >= 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${bytes} B`;
-
-      if (!raw) {
-        state.parsedDoc = null;
-        state.parseError = 'XML editor is empty. Open a file or paste XML.';
-        dom.xmlStats.textContent = `0 nodes · ${lines} lines`;
-        updateValidationUI();
-        return;
-      }
-
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(raw, 'application/xml');
-      const parserError = doc.querySelector('parsererror');
-
-      if (parserError) {
-        state.parsedDoc = null;
-        const msg = parserError.textContent.replace(/\s+/g, ' ').trim();
-        state.parseError = msg.length > 180 ? msg.slice(0, 180) + '…' : msg;
-        dom.xmlStats.textContent = `Error · ${lines} lines`;
-      } else {
-        state.parsedDoc = doc;
-        state.parseError = null;
-        dom.xmlStats.textContent = `${doc.getElementsByTagName('*').length} elements · ${lines} lines`;
-      }
-      updateValidationUI();
-    }
-
-    function updateValidationUI() {
-      if (state.parseError) {
-        dom.validationBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200';
-        dom.validationBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Invalid';
-        dom.xmlErrorBanner.classList.remove('hidden');
-        dom.xmlErrorText.textContent = state.parseError;
-      } else {
-        dom.validationBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
-        dom.validationBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Valid';
-        dom.xmlErrorBanner.classList.add('hidden');
-      }
-    }
-
-    function formatXmlString(xmlStr) {
-      const cleaned = xmlStr.replace(/>\s+</g, '><').trim();
-      const tokens = cleaned.replace(/(>)(<)(\/*)/g, '$1\n$2$3').split('\n');
-      let indent = 0;
-      const formatted = [];
-      tokens.forEach(line => {
-        const trimmed = line.trim();
-        if (!trimmed) return;
-        if (/^<\/.+>/.test(trimmed)) indent = Math.max(0, indent - 1);
-        formatted.push('  '.repeat(indent) + trimmed);
-        if (/^<[^!?/][^>]*[^/]>$/.test(trimmed) && !/<\/[^>]+>$/.test(trimmed)) indent += 1;
-      });
-      return formatted.join('\n');
+      const hasContent = state.htmlText.trim().length > 0;
+      dom.statusBadge.className = hasContent
+        ? 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200'
+        : 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+      dom.statusBadge.innerHTML = hasContent
+        ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Ready'
+        : '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Empty';
     }
 
     function syncControlsUI() {
@@ -785,8 +667,6 @@
       dom.headerSizeBadge.textContent = `${dims.label} · ${Number(dims.w.toFixed(1))} × ${Number(dims.h.toFixed(1))} mm · ${orientText}`;
       dom.previewMetaPill.textContent = `${dims.label} (${Number(dims.w.toFixed(1))} × ${Number(dims.h.toFixed(1))} mm)`;
 
-      const modeLabels = { smart: 'Smart Report', tree: 'Tree View', raw: 'Raw XML' };
-      dom.previewModeBadge.textContent = modeLabels[state.renderMode];
       dom.pageSizeSelect.value = state.pageSize;
       dom.customSizeRow.classList.toggle('hidden', state.pageSize !== 'custom');
       dom.marginValueLabel.textContent = `${state.margin} mm`;
@@ -802,182 +682,89 @@
       const idleOrient = 'flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
       dom.orientPortrait.className = state.orientation === 'portrait' ? activeOrient : idleOrient;
       dom.orientLandscape.className = state.orientation === 'landscape' ? activeOrient : idleOrient;
-
-      dom.modeBtns.forEach(btn => {
-        const active = btn.dataset.mode === state.renderMode;
-        btn.className = active
-          ? 'mode-btn flex flex-col items-center gap-1 p-2.5 rounded-xl border border-indigo-600 bg-indigo-50 text-indigo-700 text-xs font-semibold transition'
-          : 'mode-btn flex flex-col items-center gap-1 p-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold transition';
-      });
-
-      dom.themeSwatches.forEach(btn => {
-        const active = btn.dataset.theme === state.theme;
-        btn.classList.toggle('ring-2', active);
-        btn.classList.toggle('ring-offset-2', active);
-        btn.classList.toggle('ring-slate-900', active);
-      });
     }
 
-    function renderSmartPreviewHTML(rootEl, theme, fontPx) {
-      let html = '';
-      function renderNode(el, depth) {
-        const children = getElementChildren(el);
-        const attrs = state.showAttributes ? getAttributesArray(el) : [];
-        const text = getDirectText(el);
-
-        if (isRepeatingTableContainer(el)) {
-          const { headers, body } = extractTableData(el);
-          html += `
-            <div class="mb-3">
-              <div class="text-[11px] font-bold uppercase tracking-wider mb-1.5 pb-0.5 border-b" style="color:${theme.hex}; border-color:${theme.lightBg};">
-                ${escapeHtml(humanizeTag(el.tagName))} (${body.length})
-              </div>
-              <div class="overflow-x-auto">
-                <table class="w-full border-collapse text-left" style="font-size:${Math.max(9, fontPx - 1)}px;">
-                  <thead>
-                    <tr style="background:${theme.hex}; color:#ffffff;">
-                      ${headers.map(h => `<th class="px-2 py-1.5 font-semibold border border-white/20">${escapeHtml(h)}</th>`).join('')}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${body.map((row, idx) => `
-                      <tr style="background:${idx % 2 === 1 ? '#f8fafc' : '#ffffff'};">
-                        ${row.map(cell => `<td class="px-2 py-1.5 border border-slate-200 text-slate-700 align-top">${escapeHtml(cell)}</td>`).join('')}
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>`;
-          return;
-        }
-
-        const leafChildren = children.filter(c => getElementChildren(c).length === 0 && (!state.showAttributes || c.attributes.length === 0));
-        const complexChildren = children.filter(c => getElementChildren(c).length > 0 || (state.showAttributes && c.attributes.length > 0));
-
-        if (depth > 0) {
-          html += `<div class="mb-2.5"><div class="flex flex-wrap items-center gap-2 mb-1">
-            <span class="font-bold text-slate-800" style="font-size:${fontPx + 1}px; color:${depth === 1 ? theme.hex : '#1e293b'};">${escapeHtml(humanizeTag(el.tagName))}</span>
-            ${attrs.map(a => `<span class="px-1.5 py-0.5 rounded text-[9px] font-medium" style="background:${theme.lightBg}; color:${theme.hex};">${escapeHtml(a.name)}: ${escapeHtml(a.value)}</span>`).join('')}
-          </div>`;
-        } else if (attrs.length > 0) {
-          html += `<div class="flex flex-wrap gap-1.5 mb-3">${attrs.map(a => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background:${theme.lightBg}; color:${theme.hex};">${escapeHtml(humanizeTag(a.name))}: ${escapeHtml(a.value)}</span>`).join('')}</div>`;
-        }
-
-        if (text && children.length === 0) {
-          html += `<p class="text-slate-700 mb-1.5" style="font-size:${fontPx}px;">${escapeHtml(text)}</p>`;
-        }
-
-        if (leafChildren.length > 0) {
-          html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 bg-slate-50/80 border border-slate-200/80 rounded-lg p-2.5 mb-2.5" style="font-size:${fontPx}px;">`;
-          leafChildren.forEach(leaf => {
-            html += `<div class="flex items-baseline justify-between gap-2 border-b border-slate-100 pb-0.5 last:border-0">
-              <span class="font-semibold text-slate-500 shrink-0">${escapeHtml(humanizeTag(leaf.tagName))}</span>
-              <span class="text-slate-800 text-right break-words">${escapeHtml(getDirectText(leaf) || '—')}</span>
-            </div>`;
-          });
-          html += `</div>`;
-        }
-
-        complexChildren.forEach(child => renderNode(child, depth + 1));
-        if (depth > 0) html += `</div>`;
-      }
-      renderNode(rootEl, 0);
-      return html;
-    }
-
-    function renderTreePreviewHTML(rootEl, theme, fontPx) {
-      let html = `<div class="font-mono-code space-y-1" style="font-size:${Math.max(9, fontPx - 0.5)}px;">`;
-      function walk(el, depth) {
-        const attrs = state.showAttributes ? getAttributesArray(el) : [];
-        const children = getElementChildren(el);
-        const text = getDirectText(el);
-        const padLeft = depth * 12;
-        const attrHtml = attrs.length
-          ? attrs.map(a => `<span class="text-amber-700"> ${escapeHtml(a.name)}=<span class="text-emerald-700">"${escapeHtml(a.value)}"</span></span>`).join('')
-          : '';
-        if (children.length === 0) {
-          html += `<div style="padding-left:${padLeft}px;" class="leading-snug"><span class="font-semibold" style="color:${theme.hex};">&lt;${escapeHtml(el.tagName)}&gt;</span>${attrHtml} <span class="text-slate-800">${escapeHtml(text)}</span></div>`;
-        } else {
-          html += `<div style="padding-left:${padLeft}px;" class="leading-snug pt-0.5"><span class="font-bold" style="color:${theme.hex};">▸ ${escapeHtml(el.tagName)}</span>${attrHtml}</div>`;
-          children.forEach(c => walk(c, depth + 1));
-        }
-      }
-      walk(rootEl, 0);
-      html += `</div>`;
-      return html;
+    let previewTimer = null;
+    function schedulePreview() {
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(renderPreview, 120);
     }
 
     function renderPreview() {
       const dims = getActiveDimensions();
-      const theme = THEMES[state.theme] || THEMES.indigo;
-      const fontMap = { small: 10, medium: 11.5, large: 13 };
-      const fontPx = fontMap[state.fontSize] || 11.5;
-
       dom.paperSheet.style.aspectRatio = `${dims.w} / ${dims.h}`;
       dom.paperSheet.style.maxWidth = state.orientation === 'landscape' ? '680px' : '540px';
-      const padPct = Math.max(3, Math.min(14, (state.margin / dims.w) * 100));
+      const padPct = Math.max(0, Math.min(14, (state.margin / dims.w) * 100));
+      dom.paperSheet.style.padding = `${padPct.toFixed(1)}%`;
 
-      if (!state.parsedDoc) {
-        dom.paperSheet.innerHTML = `<div class="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-400">
-          <p class="text-sm font-semibold text-slate-600">Preview Unavailable</p>
-          <p class="text-xs text-slate-400 mt-1 max-w-xs">${escapeHtml(state.parseError || 'Provide valid XML to preview.')}</p>
-        </div>`;
-        return;
-      }
+      const html = state.htmlText.trim();
+      const docContent = html || `<!DOCTYPE html><html><body style="font-family:Inter,sans-serif;display:flex;align-items:center;justify-content:center;height:90vh;color:#94a3b8;text-align:center;"><div><p style="font-weight:600;color:#475569;margin:0;">Empty HTML</p><p style="font-size:12px;margin-top:4px;">Paste HTML or open an .html file to preview.</p></div></body></html>`;
 
-      const rootEl = state.parsedDoc.documentElement;
-      const resolvedTitle = state.docTitle.trim() || humanizeTag(rootEl.tagName);
-
-      let bodyContent = '';
-      if (state.renderMode === 'smart') {
-        bodyContent = renderSmartPreviewHTML(rootEl, theme, fontPx);
-      } else if (state.renderMode === 'tree') {
-        bodyContent = renderTreePreviewHTML(rootEl, theme, fontPx);
-      } else {
-        bodyContent = `<pre class="font-mono-code whitespace-pre-wrap break-words text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-3 leading-relaxed" style="font-size:${Math.max(8.5, fontPx - 1.5)}px;">${escapeHtml(formatXmlString(state.xmlText))}</pre>`;
-      }
-
-      dom.paperSheet.innerHTML = `
-        <div class="flex-1 flex flex-col overflow-y-auto" style="padding:${padPct.toFixed(1)}%;">
-          <div class="pb-2.5 mb-3 border-b-2 flex items-end justify-between gap-2" style="border-color:${theme.hex};">
-            <div class="min-w-0">
-              <h3 class="font-bold text-slate-900 truncate" style="font-size:${fontPx + 5}px;">${escapeHtml(resolvedTitle)}</h3>
-              <p class="text-[10px] text-slate-500 mt-0.5">Source: ${escapeHtml(state.fileName || 'XML Document')}</p>
-            </div>
-            <div class="text-right shrink-0">
-              <span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide" style="background:${theme.lightBg}; color:${theme.hex};">
-                ${escapeHtml(dims.label)} · ${state.orientation === 'portrait' ? 'Portrait' : 'Landscape'}
-              </span>
-            </div>
-          </div>
-          <div class="flex-1">${bodyContent}</div>
-          ${state.showPageNums ? `<div class="mt-4 pt-2 border-t border-slate-200 flex items-center justify-between text-[9px] text-slate-400"><span>XML to PDF Studio</span><span>Page 1</span></div>` : ''}
-        </div>`;
+      dom.previewFrame.srcdoc = docContent;
     }
 
-    // --- Export PDF (Works natively on Android via Capacitor Filesystem + Share, AND on Web via doc.save) ---
+    // --- Real Multi-Page HTML to PDF Export (html2canvas + jsPDF) ---
     async function generatePDF() {
-      if (!state.parsedDoc) {
-        showToast('Fix XML syntax errors before exporting.', 'error');
+      if (state.isExporting) return;
+      if (!state.htmlText.trim()) {
+        showToast('Please paste HTML or upload an .html file first.', 'error');
         return;
       }
-      if (!window.jspdf || !window.jspdf.jsPDF) {
-        showToast('PDF engine is loading. Try again in a moment.', 'error');
+      if (!window.jspdf || !window.jspdf.jsPDF || !window.html2canvas) {
+        showToast('PDF libraries are still loading. Try again in a moment.', 'error');
         return;
       }
 
+      state.isExporting = true;
+      dom.exportTopLabel.textContent = 'Building...';
+      dom.exportMainLabel.textContent = 'Building PDF...';
+
+      let renderFrame = null;
       try {
         const { jsPDF } = window.jspdf;
         const dims = getActiveDimensions();
-        const theme = THEMES[state.theme] || THEMES.indigo;
         const margin = state.margin;
-        const fontSizes = {
-          small:  { base: 8.5, heading: 10.5, title: 15, code: 7.5 },
-          medium: { base: 10,  heading: 12,   title: 17, code: 8.5 },
-          large:  { base: 11.5,heading: 13.5, title: 19, code: 9.5 }
-        };
-        const fs = fontSizes[state.fontSize] || fontSizes.medium;
+        const footerH = state.showPageNums ? 7 : 0;
+        const contentWmm = Math.max(20, dims.w - margin * 2);
+        const contentHmm = Math.max(20, dims.h - margin * 2 - footerH);
+
+        // Convert mm to CSS px at 96 DPI (1mm = 3.7795275591 px)
+        const MM_TO_PX = 3.7795275591;
+        const renderWidthPx = Math.round(contentWmm * MM_TO_PX);
+
+        // Create hidden offscreen iframe sized to exact paper content width
+        renderFrame = document.createElement('iframe');
+        renderFrame.style.position = 'fixed';
+        renderFrame.style.left = '-10000px';
+        renderFrame.style.top = '0';
+        renderFrame.style.width = `${renderWidthPx}px`;
+        renderFrame.style.height = '1200px';
+        renderFrame.style.border = '0';
+        renderFrame.style.background = '#ffffff';
+        document.body.appendChild(renderFrame);
+
+        const iframeDoc = renderFrame.contentDocument || renderFrame.contentWindow.document;
+        iframeDoc.open();
+        iframeDoc.write(state.htmlText);
+        iframeDoc.close();
+
+        // Wait for layout & any images
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        const targetEl = iframeDoc.body || iframeDoc.documentElement;
+        const fullHeightPx = Math.max(targetEl.scrollHeight, targetEl.offsetHeight, 100);
+        renderFrame.style.height = `${fullHeightPx + 40}px`;
+
+        const canvas = await window.html2canvas(targetEl, {
+          scale: state.quality,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: '#ffffff',
+          width: renderWidthPx,
+          height: fullHeightPx,
+          windowWidth: renderWidthPx,
+          windowHeight: fullHeightPx
+        });
 
         const doc = new jsPDF({
           orientation: state.orientation,
@@ -986,182 +773,62 @@
           compress: true
         });
 
-        const pageW = doc.internal.pageSize.getWidth();
-        const pageH = doc.internal.pageSize.getHeight();
-        const contentW = pageW - margin * 2;
-        const bottomLimit = pageH - margin - (state.showPageNums ? 8 : 2);
-        let y = margin;
+        const imgWmm = contentWmm;
+        const imgHmm = (canvas.height / canvas.width) * imgWmm;
 
-        const rootEl = state.parsedDoc.documentElement;
-        const resolvedTitle = state.docTitle.trim() || humanizeTag(rootEl.tagName);
-
-        function ensureSpace(neededMm) {
-          if (y + neededMm > bottomLimit) {
-            doc.addPage([dims.w, dims.h], state.orientation);
-            y = margin;
+        if (state.fitOnePage) {
+          let drawW = contentWmm;
+          let drawH = imgHmm;
+          if (drawH > contentHmm) {
+            const ratio = contentHmm / drawH;
+            drawH = contentHmm;
+            drawW = drawW * ratio;
           }
-        }
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(fs.title);
-        doc.setTextColor(15, 23, 42);
-        const titleLines = doc.splitTextToSize(resolvedTitle, contentW - 32);
-        doc.text(titleLines, margin, y + 5);
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8);
-        doc.setTextColor(...theme.rgb);
-        doc.text(`${dims.label} (${Number(dims.w.toFixed(0))}×${Number(dims.h.toFixed(0))} mm)`, pageW - margin, y + 4, { align: 'right' });
-
-        y += titleLines.length * (fs.title * 0.42) + 3;
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8.5);
-        doc.setTextColor(100, 116, 139);
-        doc.text(`Source: ${state.fileName || 'XML Document'}`, margin, y);
-        y += 3.5;
-
-        doc.setDrawColor(...theme.rgb);
-        doc.setLineWidth(0.6);
-        doc.line(margin, y, pageW - margin, y);
-        y += 6;
-
-        if (state.renderMode === 'smart') {
-          function writeSmartNode(el, depth) {
-            const children = getElementChildren(el);
-            const attrs = state.showAttributes ? getAttributesArray(el) : [];
-            const text = getDirectText(el);
-
-            if (isRepeatingTableContainer(el)) {
-              const { headers, body } = extractTableData(el);
-              ensureSpace(16);
-              doc.setFont('helvetica', 'bold');
-              doc.setFontSize(fs.heading - 1);
-              doc.setTextColor(...theme.rgb);
-              doc.text(`${humanizeTag(el.tagName)} (${body.length})`, margin, y);
-              y += 3;
-
-              doc.autoTable({
-                startY: y,
-                head: [headers],
-                body: body,
-                margin: { left: margin, right: margin, top: margin, bottom: margin + (state.showPageNums ? 8 : 2) },
-                styles: { font: 'helvetica', fontSize: Math.max(7.5, fs.base - 1), cellPadding: 2.2, textColor: [30, 41, 59], overflow: 'linebreak' },
-                headStyles: { fillColor: theme.rgb, textColor: [255, 255, 255], fontStyle: 'bold' },
-                alternateRowStyles: { fillColor: [248, 250, 252] },
-                theme: 'grid'
-              });
-              y = doc.lastAutoTable.finalY + 6;
-              return;
-            }
-
-            const leafChildren = children.filter(c => getElementChildren(c).length === 0 && (!state.showAttributes || c.attributes.length === 0));
-            const complexChildren = children.filter(c => getElementChildren(c).length > 0 || (state.showAttributes && c.attributes.length > 0));
-
-            if (depth > 0) {
-              ensureSpace(10);
-              doc.setFont('helvetica', 'bold');
-              doc.setFontSize(depth === 1 ? fs.heading : fs.base + 0.5);
-              doc.setTextColor(...(depth === 1 ? theme.rgb : [30, 41, 59]));
-              let headingStr = humanizeTag(el.tagName);
-              if (attrs.length > 0) headingStr += '  [' + attrs.map(a => `${a.name}: ${a.value}`).join(', ') + ']';
-              const hLines = doc.splitTextToSize(headingStr, contentW);
-              doc.text(hLines, margin, y);
-              y += hLines.length * 4.8 + 1.5;
-            } else if (attrs.length > 0) {
-              ensureSpace(8);
-              doc.setFont('helvetica', 'bold');
-              doc.setFontSize(fs.base - 1);
-              doc.setTextColor(...theme.rgb);
-              const aLines = doc.splitTextToSize(attrs.map(a => `${humanizeTag(a.name)}: ${a.value}`).join('   |   '), contentW);
-              doc.text(aLines, margin, y);
-              y += aLines.length * 4.5 + 3;
-            }
-
-            if (text && children.length === 0) {
-              ensureSpace(6);
-              doc.setFont('helvetica', 'normal');
-              doc.setFontSize(fs.base);
-              doc.setTextColor(51, 65, 85);
-              const tLines = doc.splitTextToSize(text, contentW);
-              doc.text(tLines, margin, y);
-              y += tLines.length * 4.6 + 2;
-            }
-
-            if (leafChildren.length > 0) {
-              doc.autoTable({
-                startY: y,
-                body: leafChildren.map(leaf => [humanizeTag(leaf.tagName), getDirectText(leaf) || '—']),
-                margin: { left: margin, right: margin, top: margin, bottom: margin + (state.showPageNums ? 8 : 2) },
-                styles: { font: 'helvetica', fontSize: fs.base - 0.5, cellPadding: 2, textColor: [30, 41, 59] },
-                columnStyles: {
-                  0: { fontStyle: 'bold', textColor: [100, 116, 139], cellWidth: Math.min(55, contentW * 0.36), fillColor: [248, 250, 252] },
-                  1: { cellWidth: 'auto' }
-                },
-                theme: 'grid'
-              });
-              y = doc.lastAutoTable.finalY + 5;
-            }
-
-            complexChildren.forEach(child => writeSmartNode(child, depth + 1));
-          }
-          writeSmartNode(rootEl, 0);
-        } else if (state.renderMode === 'tree') {
-          function writeTreeNode(el, depth) {
-            const attrs = state.showAttributes ? getAttributesArray(el) : [];
-            const children = getElementChildren(el);
-            const text = getDirectText(el);
-            const indentMm = Math.min(depth * 5, contentW * 0.45);
-            const availW = contentW - indentMm;
-            const attrStr = attrs.length ? ' (' + attrs.map(a => `${a.name}="${a.value}"`).join(', ') + ')' : '';
-
-            ensureSpace(6);
-            doc.setFont('courier', children.length > 0 ? 'bold' : 'normal');
-            doc.setFontSize(fs.code + 0.5);
-
-            if (children.length === 0) {
-              const lines = doc.splitTextToSize(`<${el.tagName}>${attrStr}: ${text}`, availW);
-              lines.forEach(line => { ensureSpace(4.5); doc.setTextColor(30, 41, 59); doc.text(line, margin + indentMm, y); y += 4.4; });
-            } else {
-              doc.setTextColor(...theme.rgb);
-              const lines = doc.splitTextToSize(`> ${el.tagName}${attrStr}`, availW);
-              lines.forEach(line => { ensureSpace(4.8); doc.text(line, margin + indentMm, y); y += 4.6; });
-              children.forEach(c => writeTreeNode(c, depth + 1));
-            }
-          }
-          writeTreeNode(rootEl, 0);
+          const offsetX = margin + (contentWmm - drawW) / 2;
+          doc.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', offsetX, margin, drawW, drawH, undefined, 'FAST');
         } else {
-          const prettyXml = formatXmlString(state.xmlText);
-          doc.setFont('courier', 'normal');
-          doc.setFontSize(fs.code);
-          doc.setTextColor(30, 41, 59);
-          prettyXml.split('\n').forEach(rawLine => {
-            doc.splitTextToSize(rawLine || ' ', contentW).forEach(wLine => {
-              ensureSpace(4.2);
-              doc.text(wLine, margin, y);
-              y += 4.0;
-            });
-          });
+          // Clean multi-page slicing
+          const pageSliceHeightPx = Math.floor((contentHmm / imgWmm) * canvas.width);
+          let yOffsetPx = 0;
+          let pageIdx = 0;
+
+          while (yOffsetPx < canvas.height) {
+            if (pageIdx > 0) {
+              doc.addPage([dims.w, dims.h], state.orientation);
+            }
+            const sliceH = Math.min(pageSliceHeightPx, canvas.height - yOffsetPx);
+            const sliceCanvas = document.createElement('canvas');
+            sliceCanvas.width = canvas.width;
+            sliceCanvas.height = sliceH;
+            const ctx = sliceCanvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+            ctx.drawImage(canvas, 0, yOffsetPx, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+
+            const sliceHmm = (sliceH / canvas.width) * imgWmm;
+            doc.addImage(sliceCanvas.toDataURL('image/jpeg', 0.95), 'JPEG', margin, margin, imgWmm, sliceHmm, undefined, 'FAST');
+
+            yOffsetPx += sliceH;
+            pageIdx += 1;
+          }
         }
 
+        // Optional Page Numbers
         if (state.showPageNums) {
           const totalPages = doc.internal.getNumberOfPages();
           for (let i = 1; i <= totalPages; i++) {
             doc.setPage(i);
-            doc.setDrawColor(226, 232, 240);
-            doc.setLineWidth(0.3);
-            doc.line(margin, pageH - margin - 4.5, pageW - margin, pageH - margin - 4.5);
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(8);
             doc.setTextColor(148, 163, 184);
-            doc.text('XML to PDF Studio', margin, pageH - margin - 1);
-            doc.text(`Page ${i} of ${totalPages}`, pageW - margin, pageH - margin - 1, { align: 'right' });
+            doc.text(`${dims.label} · HTML to PDF Studio`, margin, dims.h - Math.max(3, margin * 0.4));
+            doc.text(`Page ${i} of ${totalPages}`, dims.w - margin, dims.h - Math.max(3, margin * 0.4), { align: 'right' });
           }
         }
 
-        const safeBase = (state.fileName || resolvedTitle || 'document')
-          .replace(/\.xml$/i, '')
-          .replace(/[^a-zA-Z0-9_-]+/g, '-')
-          .toLowerCase();
+        const titleMatch = state.htmlText.match(/<title[^>]*>([^<]+)<\/title>/i);
+        const rawBase = state.customOutName.trim() || (titleMatch ? titleMatch[1].trim() : '') || state.fileName.replace(/\.html?$/i, '') || 'document';
+        const safeBase = rawBase.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'document';
         const outName = `${safeBase}-${dims.label.toLowerCase().replace(/\s+/g, '')}.pdf`;
 
         // Native Capacitor Android Save & Share
@@ -1186,12 +853,16 @@
           }
         }
 
-        // Standard Browser Download
         doc.save(outName);
         showToast(`PDF downloaded: ${outName}`);
       } catch (err) {
         console.error(err);
         showToast('Export failed: ' + (err.message || 'Unknown error'), 'error');
+      } finally {
+        if (renderFrame) renderFrame.remove();
+        state.isExporting = false;
+        dom.exportTopLabel.textContent = 'Export PDF';
+        dom.exportMainLabel.textContent = 'Save / Share PDF';
       }
     }
 
@@ -1202,7 +873,7 @@
       dom.updateModalBody.innerHTML = `<p>Current version: <strong>v${APP_VERSION}</strong></p><p class="text-slate-500">Checking GitHub (${GITHUB_REPO}) for newer APK builds...</p>`;
       try {
         const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
-        if (!res.ok) throw new Error('No published release found yet.');
+        if (!res.ok) throw new Error('No published release found.');
         const data = await res.json();
         const latestTag = data.tag_name || 'Latest';
         const apkAsset = (data.assets || []).find(a => a.name && a.name.endsWith('.apk'));
@@ -1217,21 +888,20 @@
       } catch (err) {
         dom.updateModalBody.innerHTML = `
           <p>Current version: <strong>v${APP_VERSION}</strong></p>
-          <p class="text-slate-500">Could not reach GitHub releases (${escapeHtml(err.message)}). Push a commit to <code>${GITHUB_REPO}</code> to trigger an automatic APK build.</p>
+          <p class="text-slate-500">Could not check GitHub releases (${escapeHtml(err.message)}).</p>
         `;
       }
     }
 
-    // --- File Loading ---
     function handleFile(file) {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = e => {
-        state.xmlText = String(e.target.result || '');
+        state.htmlText = String(e.target.result || '');
         state.fileName = file.name;
-        dom.xmlEditor.value = state.xmlText;
+        dom.htmlEditor.value = state.htmlText;
         dom.fileStatusText.textContent = `Loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
-        parseXml();
+        updateStats();
         renderPreview();
         showToast(`Loaded ${file.name}`, 'info');
       };
@@ -1239,7 +909,7 @@
       reader.readAsText(file);
     }
 
-    // --- Listeners ---
+    // --- Event Listeners ---
     dom.mobileNavBtns.forEach(btn => btn.addEventListener('click', () => switchMobileTab(btn.dataset.tab)));
     dom.browseFileBtn.addEventListener('click', e => { e.stopPropagation(); dom.fileInput.click(); });
     dom.dropzone.addEventListener('click', () => dom.fileInput.click());
@@ -1254,44 +924,43 @@
       if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
     });
 
-    dom.xmlEditor.addEventListener('input', () => { state.xmlText = dom.xmlEditor.value; parseXml(); renderPreview(); });
+    dom.htmlEditor.addEventListener('input', () => {
+      state.htmlText = dom.htmlEditor.value;
+      updateStats();
+      schedulePreview();
+    });
+
     dom.sampleSelect.addEventListener('change', () => {
       const key = dom.sampleSelect.value;
       if (SAMPLES[key]) {
-        state.xmlText = SAMPLES[key];
-        state.fileName = `${key}-sample.xml`;
-        dom.xmlEditor.value = state.xmlText;
-        dom.fileStatusText.textContent = `Sample loaded: ${state.fileName}`;
-        parseXml();
+        state.htmlText = SAMPLES[key];
+        state.fileName = `${key}-template.html`;
+        dom.htmlEditor.value = state.htmlText;
+        dom.fileStatusText.textContent = `Template loaded: ${state.fileName}`;
+        updateStats();
         renderPreview();
-        showToast(`Loaded ${key} sample`, 'info');
+        showToast(`Loaded ${key} template`, 'info');
       }
     });
-    dom.formatXmlBtn.addEventListener('click', () => {
-      if (!state.xmlText.trim()) return;
-      state.xmlText = formatXmlString(state.xmlText);
-      dom.xmlEditor.value = state.xmlText;
-      parseXml();
-      renderPreview();
-      showToast('XML formatted', 'info');
-    });
-    dom.copyXmlBtn.addEventListener('click', () => {
-      if (!state.xmlText) return;
+
+    dom.copyHtmlBtn.addEventListener('click', () => {
+      if (!state.htmlText) return;
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(state.xmlText).then(() => showToast('XML copied', 'info')).catch(() => fallbackCopy(state.xmlText));
-      } else fallbackCopy(state.xmlText);
+        navigator.clipboard.writeText(state.htmlText).then(() => showToast('HTML copied', 'info')).catch(() => fallbackCopy(state.htmlText));
+      } else fallbackCopy(state.htmlText);
     });
     function fallbackCopy(text) {
       const ta = document.createElement('textarea');
       ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); showToast('XML copied', 'info'); } catch (e) { showToast('Copy failed', 'error'); }
+      try { document.execCommand('copy'); showToast('HTML copied', 'info'); } catch (e) { showToast('Copy failed', 'error'); }
       ta.remove();
     }
-    dom.clearXmlBtn.addEventListener('click', () => {
-      state.xmlText = ''; state.fileName = 'untitled.xml'; dom.xmlEditor.value = '';
+
+    dom.clearHtmlBtn.addEventListener('click', () => {
+      state.htmlText = ''; state.fileName = 'untitled.html'; dom.htmlEditor.value = '';
       dom.fileStatusText.textContent = 'Editor cleared';
-      parseXml(); renderPreview();
+      updateStats(); renderPreview();
     });
 
     dom.pageSizeSelect.addEventListener('change', () => { state.pageSize = dom.pageSizeSelect.value; syncControlsUI(); renderPreview(); });
@@ -1301,19 +970,17 @@
     dom.orientPortrait.addEventListener('click', () => { state.orientation = 'portrait'; syncControlsUI(); renderPreview(); });
     dom.orientLandscape.addEventListener('click', () => { state.orientation = 'landscape'; syncControlsUI(); renderPreview(); });
     dom.marginRange.addEventListener('input', () => { state.margin = Number(dom.marginRange.value); syncControlsUI(); renderPreview(); });
-    dom.modeBtns.forEach(btn => btn.addEventListener('click', () => { state.renderMode = btn.dataset.mode; syncControlsUI(); renderPreview(); }));
-    dom.docTitleInput.addEventListener('input', () => { state.docTitle = dom.docTitleInput.value; renderPreview(); });
-    dom.fontSizeSelect.addEventListener('change', () => { state.fontSize = dom.fontSizeSelect.value; renderPreview(); });
-    dom.themeSwatches.forEach(btn => btn.addEventListener('click', () => { state.theme = btn.dataset.theme; syncControlsUI(); renderPreview(); }));
-    dom.showAttributesCheck.addEventListener('change', () => { state.showAttributes = dom.showAttributesCheck.checked; renderPreview(); });
-    dom.showPageNumsCheck.addEventListener('change', () => { state.showPageNums = dom.showPageNumsCheck.checked; renderPreview(); });
+    dom.fileNameInput.addEventListener('input', () => { state.customOutName = dom.fileNameInput.value; });
+    dom.qualitySelect.addEventListener('change', () => { state.quality = Number(dom.qualitySelect.value) || 2; });
+    dom.showPageNumsCheck.addEventListener('change', () => { state.showPageNums = dom.showPageNumsCheck.checked; });
+    dom.fitOnePageCheck.addEventListener('change', () => { state.fitOnePage = dom.fitOnePageCheck.checked; });
+
     dom.resetSettingsBtn.addEventListener('click', () => {
       state.pageSize = 'a4'; state.customWidth = 180; state.customHeight = 250; state.orientation = 'portrait';
-      state.margin = 15; state.renderMode = 'smart'; state.docTitle = ''; state.fontSize = 'medium';
-      state.theme = 'indigo'; state.showAttributes = true; state.showPageNums = true;
-      dom.customWidth.value = 180; dom.customHeight.value = 250; dom.marginRange.value = 15;
-      dom.docTitleInput.value = ''; dom.fontSizeSelect.value = 'medium';
-      dom.showAttributesCheck.checked = true; dom.showPageNumsCheck.checked = true;
+      state.margin = 12; state.customOutName = ''; state.quality = 2; state.showPageNums = true; state.fitOnePage = false;
+      dom.customWidth.value = 180; dom.customHeight.value = 250; dom.marginRange.value = 12;
+      dom.fileNameInput.value = ''; dom.qualitySelect.value = '2';
+      dom.showPageNumsCheck.checked = true; dom.fitOnePageCheck.checked = false;
       syncControlsUI(); renderPreview(); showToast('Reset to A4 defaults', 'info');
     });
 
@@ -1324,8 +991,8 @@
     dom.dismissUpdateBtn.addEventListener('click', () => dom.updateModal.classList.add('hidden'));
 
     window.addEventListener('DOMContentLoaded', () => {
-      dom.xmlEditor.value = state.xmlText;
-      parseXml();
+      dom.htmlEditor.value = state.htmlText;
+      updateStats();
       syncControlsUI();
       renderPreview();
       if (window.lucide) lucide.createIcons();
